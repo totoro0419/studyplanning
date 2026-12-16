@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="320" viewBox="0 0 1100 320" role="img" aria-labelledby="title desc">
+<title id="title">Study Ledger logo</title><desc id="desc">Geometric cobalt blue ledger mark with an ascending progression motif and Study Ledger wordmark</desc>
+<rect width="1100" height="320" fill="#F8FAFD"/>
+<g transform="translate(44 40)">
+ <rect width="240" height="240" rx="52" fill="#172B56"/>
+ <path d="M57 74 C57 65 64 58 73 58 H162 C173 58 181 66 181 77 V91 H92 C84 91 78 97 78 105 V161 C78 169 84 175 92 175 H183" fill="none" stroke="#D9E5FF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M61 112 V179 C61 192 70 201 83 201 H177" fill="none" stroke="#5D85FF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M103 150 L126 129 L148 143 L186 104" fill="none" stroke="#7FA4FF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M169 104 H186 V121" fill="none" stroke="#7FA4FF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g font-family="Inter, 'Noto Sans', Arial, sans-serif" fill="#17243A">
+ <text x="323" y="157" font-size="77" font-weight="750" letter-spacing="-3.8">Study</text>
+ <text x="323" y="241" font-size="77" font-weight="750" letter-spacing="-3.8">Ledger</text>
+</g>
+<path d="M832 95 V232" stroke="#D6E0EF" stroke-width="2"/>
+<g font-family="Inter, Arial, sans-serif" fill="#70819C" font-size="19" font-weight="600" letter-spacing="4">
+<text x="867" y="146">TRACK</text><text x="867" y="182">LEARN</text><text x="867" y="218">GROW</text>
+</g>
+</svg>
