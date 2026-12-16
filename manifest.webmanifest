@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Study Ledger",
+  "short_name": "Study Ledger",
+  "description": "勉強時間と参考書の進捗を記録する学習管理アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8FAFD",
+  "theme_color": "#172B56",
+  "icons": [
+    {
+      "src": "./study-ledger-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./study-ledger-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
