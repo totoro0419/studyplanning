@@ -1,1 +1,46 @@
-const CACHE='study-ledger-pwa-v1';const BASE=new URL('./',self.location.href);const CORE=['./','./index.html','./manifest.webmanifest','./study-ledger-icon.svg','./study-ledger-logo.svg'].map(p=>new URL(p,BASE).href);self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>{e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('study-ledger-pwa-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]))});self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;const url=new URL(e.request.url);if(!url.pathname.startsWith(BASE.pathname))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{if(r.ok){let copy=r.clone();caches.open(CACHE).then(c=>c.put(new URL('./index.html',BASE),copy))}return r}).catch(()=>caches.match(new URL('./index.html',BASE))));return}e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(r=>{if(r.ok)caches.open(CACHE).then(c=>c.put(e.request,r.clone()));return r})))})
+const CACHE = 'study-ledger-pwa-v2';
+const BASE = new URL('./', self.location.href);
+const absolute = p => new URL(p, BASE).href;
+const SHELL = absolute('index.html');
+const CORE = ['index.html','manifest.webmanifest','study-ledger-icon.svg','study-ledger-logo.svg'].map(absolute);
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(CORE.map(url => new Request(url, {cache:'reload'})));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    await Promise.all((await caches.keys()).filter(key => key.startsWith('study-ledger-pwa-') && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const req = event.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(req, {cache:'no-cache', signal:AbortSignal.timeout(3000)});
+        if (!response.ok) throw new Error('Navigation unavailable');
+        if (url.pathname === BASE.pathname || url.pathname === new URL(SHELL).pathname) await cache.put(SHELL, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(SHELL)) || Response.error();
+      }
+    })());
+    return;
+  }
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(req, {ignoreSearch:true});
+    if (cached) return cached;
+    try {
+      const response = await fetch(req);
+      if (response.ok && response.type === 'basic') await cache.put(req, response.clone());
+      return response;
+    } catch { return Response.error(); }
+  })());
+});
