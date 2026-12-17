@@ -1,0 +1,49 @@
+name: Offline PWA verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p /tmp/study-test/studyplanning
+          cp index.html sw.js manifest.webmanifest study-ledger-*.svg /tmp/study-test/studyplanning/
+          python3 -m http.server 8765 --directory /tmp/study-test &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const context=await browser.newContext();
+              const page=await context.newPage();
+              const url='http://localhost:8765/studyplanning/';
+              await page.goto(url);
+              await page.evaluate(()=>navigator.serviceWorker.ready);
+              await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+              await context.setOffline(true);
+              await page.reload();
+              await page.locator('#timeLabel').waitFor();
+              await page.locator('[data-add="30"]').click();
+              const recorded=await page.locator('#timeLabel').textContent();
+              assert.match(recorded,/30分/);
+              await page.close();
+              const reopened=await context.newPage();
+              await reopened.goto(url);
+              assert.equal(await reopened.locator('#timeLabel').textContent(),recorded);
+              for(const view of ['books','calendar','stats','home']){
+                await reopened.locator('#nav [data-page="'+view+'"]').click();
+                assert.ok(await reopened.locator('#view').innerText());
+              }
+              console.log('PASS: offline launch, edit, persistence, navigation');
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
