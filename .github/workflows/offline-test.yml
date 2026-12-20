@@ -58,6 +58,40 @@ jobs:
                 await reopened.locator('nav [data-page="'+view+'"]').click();
                 assert.ok(await reopened.locator('#view').innerText());
               }
+              await reopened.setViewportSize({width:390,height:844});
+              const metrics=await reopened.evaluate(async()=>{
+                const arc=document.getElementById('arc'),add=document.querySelector('[data-add="60"]');
+                const frames=[],samples=[];
+                let last=0,clicks=0,begin=0;
+                await new Promise(resolve=>{
+                  function run(t){
+                    if(!begin)begin=t;
+                    if(last)frames.push(t-last);
+                    last=t;
+                    if(clicks<5&&t-begin>=clicks*95){add.click();clicks++}
+                    samples.push(parseFloat(arc.style.strokeDasharray));
+                    if(t-begin<1050||clicks<5)requestAnimationFrame(run);else resolve()
+                  }
+                  requestAnimationFrame(run)
+                });
+                frames.sort((a,b)=>a-b);
+                return {count:frames.length,median:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],max:frames.at(-1),end:samples.at(-1),monotone:samples.every((x,i)=>!i||x>=samples[i-1])}
+              });
+              console.log('MOTION_METRICS',JSON.stringify(metrics));
+              assert.equal(metrics.end,390);
+              assert.ok(metrics.monotone);
+              assert.equal(await reopened.locator('#time').textContent(),'6h30m');
+              await reopened.locator('[data-add="-30"]').click();
+              await reopened.locator('#timeSlider').press('ArrowRight');
+              assert.equal(await reopened.locator('#arc').evaluate(e=>parseFloat(e.style.strokeDasharray)),390);
+              await reopened.emulateMedia({reducedMotion:'reduce'});
+              await reopened.locator('[data-day="-1"]').click();
+              assert.equal(await reopened.locator('#time').textContent(),'0h00m');
+              await reopened.locator('[data-day="1"]').click();
+              assert.equal(await reopened.locator('#time').textContent(),'6h30m');
+              await reopened.locator('[data-page="calendar"]').click();
+              await reopened.locator('[data-month="-1"]').click();
+              assert.ok(await reopened.locator('.cal').isVisible());
               console.log('PASS: offline launch, edit, persistence, navigation');
             } finally {await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
