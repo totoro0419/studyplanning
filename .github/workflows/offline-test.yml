@@ -138,7 +138,7 @@ jobs:
                 const ctx=canvas.getContext('2d');
                 return [0,30,60,240,480,720,930,960].map(n=>{
                   slider.value=n;slider.dispatchEvent(new Event('input',{bubbles:true}));
-                  return [0.08,0.5,0.92].map(f=>{
+                  return [0.08,0.5,0.92,0.999,0.001,1].map(f=>{
                     const a=2*Math.PI*n/960*f;
                     return [...ctx.getImageData(Math.floor(450+411*Math.sin(a)),Math.floor(450-411*Math.cos(a)),1,1).data]
                   })
@@ -146,9 +146,17 @@ jobs:
               });
               console.log('RING_COLORS',JSON.stringify(colors));
               assert.ok(colors[0].every(c=>c[3]===0));
-              for(const [first,mid,last] of colors.slice(1)){
+              for(const [first,mid,last] of colors.slice(1,5)){
                 assert.ok(first[1]<135 && mid[1]>155 && mid[1]<176 && last[1]>195);
                 assert.ok([first,mid,last].every(c=>c[0]<5&&c[2]>=235&&c[3]===255));
+              }
+              const [half,threeQuarter,almost,full]=colors.slice(4).map(c=>c[5][1]);
+              assert.ok(half>205 && threeQuarter>158 && threeQuarter<172 && almost<125 && full<120);
+              const [,peak,,left,right,join]=colors.at(-1);
+              assert.ok(peak[1]>205);
+              for(const pixel of [left,right,join]){
+                assert.equal(pixel[3],255);
+                assert.ok(Math.abs(pixel[1]-117)<=1 && Math.abs(pixel[2]-238)<=1);
               }
               console.log('PASS: offline launch, edit, persistence, navigation');
             } finally {await browser.close()}
