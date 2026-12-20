@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 126 126"><title>Study Ledger</title><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#11baff"/><stop offset="1" stop-color="#303bff"/></linearGradient></defs><rect width="126" height="126" fill="white"/><g fill="#102044">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 126 126"><title>Study Ledger</title><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#11baff"/><stop offset="1" stop-color="#303bff"/></linearGradient></defs><rect width="126" height="126" fill="white"/><g fill="#215bfa">
 <path fill="url(#blue)" d="M24 90A48 48 0 0 1 90 23Q84 25 82 31A36 36 0 0 0 30 75Q24 75 24 79ZM102 38A48 48 0 0 1 102 90V79Q102 75 96 75A36 36 0 0 0 94 44Q100 43 102 38Z"/>
 <circle cx="93" cy="33" r="7" fill="#11baff"/>
 <path d="M28 79Q53 79 61 92V113Q51 104 28 102ZM98 79Q73 79 65 92V113Q75 104 98 102Z"/>
