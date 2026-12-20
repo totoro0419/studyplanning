@@ -31,16 +31,18 @@ jobs:
               await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
               await context.setOffline(true);
               await page.reload();
-              await page.locator('#timeLabel').waitFor();
+              await page.locator('#time').waitFor();
               await page.locator('[data-add="30"]').click();
-              const recorded=await page.locator('#timeLabel').textContent();
-              assert.match(recorded,/30分/);
+              const recorded=await page.locator('#time').textContent();
+              assert.match(recorded,/^0h30m$/);
               await page.close();
               const reopened=await context.newPage();
               await reopened.goto(url);
-              assert.equal(await reopened.locator('#timeLabel').textContent(),recorded);
-              for(const view of ['books','calendar','stats','home']){
-                await reopened.locator('#nav [data-page="'+view+'"]').click();
+              await reopened.locator('header img').evaluate(img=>img.decode());
+              assert.match(await reopened.locator('header img').getAttribute('src'),/study-ledger-logo\.svg/);
+              assert.equal(await reopened.locator('#time').textContent(),recorded);
+              for(const view of ['calendar','stats','home']){
+                await reopened.locator('nav [data-page="'+view+'"]').click();
                 assert.ok(await reopened.locator('#view').innerText());
               }
               console.log('PASS: offline launch, edit, persistence, navigation');
