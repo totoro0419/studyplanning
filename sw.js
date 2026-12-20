@@ -1,8 +1,8 @@
-const CACHE = 'study-ledger-pwa-v8';
+const CACHE = 'study-ledger-pwa-v9';
 const BASE = new URL('./', self.location.href);
 const absolute = p => new URL(p, BASE).href;
 const SHELL = absolute('index.html');
-const CORE = ['index.html','manifest.webmanifest','study-ledger-icon.svg?v=8','study-ledger-logo.svg?v=8'].map(absolute);
+const CORE = ['index.html','manifest.webmanifest','study-ledger-icon.svg?v=9','study-ledger-logo.svg?v=9'].map(absolute);
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
