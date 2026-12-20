@@ -32,9 +32,14 @@ jobs:
               await context.setOffline(true);
               await page.reload();
               await page.locator('#time').waitFor();
+              const highlighted=page.locator('button.primary[data-add]');
+              assert.equal(await highlighted.count(),1);
+              assert.equal(await highlighted.getAttribute('data-add'),'60');
+              await highlighted.click();
+              assert.equal(await page.locator('#time').textContent(),'1h00m');
               await page.locator('[data-add="30"]').click();
               const recorded=await page.locator('#time').textContent();
-              assert.match(recorded,/^0h30m$/);
+              assert.match(recorded,/^1h30m$/);
               await page.close();
               const reopened=await context.newPage();
               await reopened.goto(url);
