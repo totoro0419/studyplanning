@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 240 240" role="img" aria-label="Study Ledger icon">
-<rect width="240" height="240" rx="52" fill="#172B56"/>
-<path d="M57 74 C57 65 64 58 73 58 H162 C173 58 181 66 181 77 V91 H92 C84 91 78 97 78 105 V161 C78 169 84 175 92 175 H183" fill="none" stroke="#D9E5FF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M61 112 V179 C61 192 70 201 83 201 H177" fill="none" stroke="#5D85FF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M103 150 L126 129 L148 143 L186 104" fill="none" stroke="#7FA4FF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M169 104 H186 V121" fill="none" stroke="#7FA4FF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 126 126"><title>Study Ledger</title><rect width="126" height="126" fill="white"/><g fill="#164AF4">
+<path d="M24 90A48 48 0 0 1 90 23Q84 25 82 31A36 36 0 0 0 30 75Q24 75 24 79ZM102 38A48 48 0 0 1 102 90V79Q102 75 96 75A36 36 0 0 0 94 44Q100 43 102 38Z"/>
+<circle cx="93" cy="33" r="7" fill="#00AEFA"/>
+<path d="M28 79Q53 79 61 92V113Q51 104 28 102ZM98 79Q73 79 65 92V113Q75 104 98 102Z"/>
+</g></svg>
