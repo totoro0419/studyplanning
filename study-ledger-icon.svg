@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128"><title>Study Ledger</title><rect width="128" height="128" fill="white"/><g transform="translate(21.43 35.62) scale(.86)"><path fill="#164AF4" d="M27 0H72L62 13H32L28.5 20H58.5L46 46L36 54H0L9 40H35L38.5 33H14L9 27L18 7ZM76 0H88L63 52H99L88 66H40.5L66 13ZM36 66H28L43 51Z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 126 126"><title>Study Ledger</title><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#11baff"/><stop offset="1" stop-color="#303bff"/></linearGradient></defs><rect width="126" height="126" fill="white"/><g fill="#102044">
+<path fill="url(#blue)" d="M24 90A48 48 0 0 1 90 23Q84 25 82 31A36 36 0 0 0 30 75Q24 75 24 79ZM102 38A48 48 0 0 1 102 90V79Q102 75 96 75A36 36 0 0 0 94 44Q100 43 102 38Z"/>
+<circle cx="93" cy="33" r="7" fill="#11baff"/>
+<path d="M28 79Q53 79 61 92V113Q51 104 28 102ZM98 79Q73 79 65 92V113Q75 104 98 102Z"/>
+</g></svg>
