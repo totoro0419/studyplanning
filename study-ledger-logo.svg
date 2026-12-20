@@ -12,7 +12,7 @@
   <title
      id="title1">Study Ledger</title><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#11baff"/><stop offset="1" stop-color="#303bff"/></linearGradient></defs>
   <g
-     fill="#102044"
+     fill="#215bfa"
      id="g2">
     <path fill="url(#blue)"
        d="M24 90A48 48 0 0 1 90 23Q84 25 82 31A36 36 0 0 0 30 75Q24 75 24 79ZM102 38A48 48 0 0 1 102 90V79Q102 75 96 75A36 36 0 0 0 94 44Q100 43 102 38Z"
