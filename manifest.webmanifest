@@ -11,13 +11,13 @@
   "theme_color": "#FFFFFF",
   "icons": [
     {
-      "src": "./study-ledger-icon.svg?v=6",
+      "src": "./study-ledger-icon.svg?v=7",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./study-ledger-icon.svg?v=6",
+      "src": "./study-ledger-icon.svg?v=7",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
