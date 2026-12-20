@@ -1,4 +1,4 @@
-const CACHE = 'study-ledger-pwa-v2';
+const CACHE = 'study-ledger-pwa-v3';
 const BASE = new URL('./', self.location.href);
 const absolute = p => new URL(p, BASE).href;
 const SHELL = absolute('index.html');
@@ -44,3 +44,4 @@ self.addEventListener('fetch', event => {
     } catch { return Response.error(); }
   })());
 });
+
