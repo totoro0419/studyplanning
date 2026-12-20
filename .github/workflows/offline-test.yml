@@ -69,7 +69,7 @@ jobs:
                     if(last)frames.push(t-last);
                     last=t;
                     if(clicks<5&&t-begin>=clicks*95){add.click();clicks++}
-                    samples.push(parseFloat(arc.style.strokeDasharray));
+                    samples.push(Number(arc.dataset.minutes));
                     if(t-begin<1050||clicks<5)requestAnimationFrame(run);else resolve()
                   }
                   requestAnimationFrame(run)
@@ -83,7 +83,7 @@ jobs:
               assert.equal(await reopened.locator('#time').textContent(),'6h30m');
               await reopened.locator('[data-add="-30"]').click();
               await reopened.locator('#timeSlider').press('ArrowRight');
-              assert.equal(await reopened.locator('#arc').evaluate(e=>parseFloat(e.style.strokeDasharray)),390);
+              assert.equal(await reopened.locator('#arc').evaluate(e=>Number(e.dataset.minutes)),390);
               await reopened.emulateMedia({reducedMotion:'reduce'});
               await reopened.locator('[data-day="-1"]').click();
               assert.equal(await reopened.locator('#time').textContent(),'0h00m');
@@ -132,6 +132,24 @@ jobs:
               assert.notEqual(await bg('15'),await bg('16'));
               assert.notEqual(await bg('12'),await bg('10'));
               assert.equal(await reopened.locator('[data-date="'+ym+'-09"] .muted').textContent(),'');
+              await reopened.locator('[data-page="home"]').click();
+              const colors=await reopened.evaluate(()=>{
+                const slider=document.querySelector('#timeSlider'),canvas=document.querySelector('#arc');
+                const ctx=canvas.getContext('2d');
+                return [0,30,60,240,480,720,930,960].map(n=>{
+                  slider.value=n;slider.dispatchEvent(new Event('input',{bubbles:true}));
+                  return [0.08,0.5,0.92].map(f=>{
+                    const a=2*Math.PI*n/960*f;
+                    return [...ctx.getImageData(Math.floor(450+411*Math.sin(a)),Math.floor(450-411*Math.cos(a)),1,1).data]
+                  })
+                })
+              });
+              console.log('RING_COLORS',JSON.stringify(colors));
+              assert.ok(colors[0].every(c=>c[3]===0));
+              for(const [first,mid,last] of colors.slice(1)){
+                assert.ok(first[1]<135 && mid[1]>155 && mid[1]<176 && last[1]>195);
+                assert.ok([first,mid,last].every(c=>c[0]<5&&c[2]>=235&&c[3]===255));
+              }
               console.log('PASS: offline launch, edit, persistence, navigation');
             } finally {await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
