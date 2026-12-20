@@ -37,6 +37,7 @@ button:focus-visible,.range:focus-visible{outline:2px solid var(--blue);outline-
 main{min-height:calc(100svh - 128px - env(safe-area-inset-bottom))}
 .home{display:flex;flex-direction:column;justify-content:space-evenly}
 .dial{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;position:relative;width:min(74vw,37svh,320px);margin:6px auto;container-type:inline-size}
+#arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .dial svg{display:block;width:100%}
 .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 small{color:#4d5d73;font-size:12px;font-weight:600}
@@ -98,11 +99,9 @@ function home(){
  const date=studyDate(data.selected);
  return `<div class="hero"><div class="dates"><button data-day="-1" aria-label="前日">‹</button><strong>${date.title} <small>${date.weekday}</small></strong><button data-day="1" aria-label="翌日">›</button></div>
  <div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true">
- <defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#00d5ff"/><stop offset="1" stop-color="#0075ee"/></linearGradient></defs>
  <circle cx="150" cy="150" r="137" fill="none" stroke="#e9edf2" stroke-width="15"/>
- <circle id="arc" cx="150" cy="150" r="137" fill="none" stroke="url(#blue)" stroke-width="15" stroke-linecap="round" pathLength="960" transform="rotate(-90 150 150)"/>
- <circle id="tip" cx="150" cy="13" r="4" fill="white" opacity="0"/>
  ${Array.from({length:64},(_,i)=>`<path transform="rotate(${i*360/64} 150 150)" d="M150 27v${i%4?4:9}" stroke="${i%4?'#c5cfda':'#52647d'}" stroke-width="2"/>`).join('')}</svg>
+ <canvas id="arc" width="900" height="900" aria-hidden="true"></canvas>
  <div class="center"><small>${data.selected===today()?'TODAY':'STUDY TIME'}</small><output id="time"></output><small>学習時間</small></div></div></div>
  <div class="controls"><input class="range" aria-label="勉強時間（分）" type="range" id="timeSlider" min="0" max="960" step="30">
  <div class="row scale"><span>0h</span><span>4h</span><span>8h</span><span>12h</span><span>16h</span></div>
@@ -114,13 +113,30 @@ const ease='cubic-bezier(.2,.7,.2,1)';
 let frame=0,shown=0;
 function ring(target,duration){
  cancelAnimationFrame(frame);
- const arc=$('arc'),tip=$('tip'),start=shown;
+ const arc=$('arc'),ctx=arc.getContext('2d'),start=shown;
+ const blue='#0075ee',cyan='#00d5ff',top=-Math.PI/2;
  function paint(n,shine){
    shown=n;
-   arc.style.strokeDasharray=n+' 960';
-   arc.style.opacity=n?1:0;
-   tip.style.opacity=shine;
-   tip.setAttribute('transform','rotate('+(n*.375)+' 150 150)');
+   arc.dataset.minutes=n;
+   ctx.setTransform(3,0,0,3,450,450);
+   ctx.clearRect(-150,-150,300,300);
+   if(n<=0)return;
+   const fraction=n/960,angle=top+2*Math.PI*fraction;
+   const x=137*Math.cos(angle),y=137*Math.sin(angle);
+   // Map the entire color range to the visible sweep, including intermediate frames.
+   const gradient=ctx.createConicGradient(top,0,0);
+   gradient.addColorStop(0,blue);
+   gradient.addColorStop(fraction,cyan);
+   ctx.strokeStyle=gradient;
+   ctx.lineWidth=15;
+   ctx.beginPath();ctx.arc(0,0,137,top,angle);ctx.stroke();
+   function dot(x,y,r,color){
+     ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()
+   }
+   // Solid caps avoid wrapping the end color onto the start of a short arc.
+   dot(0,-137,7.5,blue);
+   dot(x,y,7.5,cyan);
+   if(shine)dot(x,y,4,'rgba(255,255,255,'+shine+')')
  }
  if(!duration||start===target||reduced.matches)return paint(target,0);
  const at=performance.now();
