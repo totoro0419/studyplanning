@@ -35,6 +35,14 @@ jobs:
               const highlighted=page.locator('button.primary[data-add]');
               assert.equal(await highlighted.count(),1);
               assert.equal(await highlighted.getAttribute('data-add'),'60');
+              for (const [width,height] of [[320,640],[390,844],[1280,800]]) {
+                await page.setViewportSize({width,height});
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                assert.ok(await highlighted.evaluate(el=>{
+                  const r=el.getBoundingClientRect();
+                  return r.height>=44 && r.bottom<=innerHeight && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+                }));
+              }
               await highlighted.click();
               assert.equal(await page.locator('#time').textContent(),'1h00m');
               await page.locator('[data-add="30"]').click();
