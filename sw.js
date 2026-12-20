@@ -1,4 +1,4 @@
-const CACHE = 'study-ledger-pwa-v9';
+const CACHE = 'study-ledger-pwa-v10';
 const BASE = new URL('./', self.location.href);
 const absolute = p => new URL(p, BASE).href;
 const SHELL = absolute('index.html');
