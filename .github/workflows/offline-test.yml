@@ -89,6 +89,32 @@ jobs:
               assert.equal(await reopened.locator('#time').textContent(),'0h00m');
               await reopened.locator('[data-day="1"]').click();
               assert.equal(await reopened.locator('#time').textContent(),'6h30m');
+              const cdp=await context.newCDPSession(reopened);
+              await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+              async function swipe(dx,dy=0){
+                const box=await reopened.locator('.dial').boundingBox();
+                const touch=(type,f)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+box.width*.5+dx*f,y:box.y+box.height*.5+dy*f}]});
+                await touch('touchStart',0);
+                for(let i=1;i<=4;i++)await touch('touchMove',i/4);
+                await touch('touchEnd',1);
+              }
+              const week=()=>reopened.locator('#chart>div').evaluateAll(cols=>cols.map(c=>c.title));
+              const initial=await week();
+              assert.equal(initial.length,7);
+              await swipe(15);
+              await swipe(5,70);
+              assert.equal(await reopened.locator('#chart .selected').getAttribute('title'),initial[6]);
+              for(let i=1;i<=3;i++){
+                await swipe(95);
+                assert.deepEqual(await week(),initial);
+                assert.equal(await reopened.locator('#chart .today').getAttribute('title'),initial[6]);
+                assert.equal(await reopened.locator('#chart .selected').getAttribute('title'),initial[6-i]);
+              }
+              await swipe(95);
+              assert.deepEqual((await week()).slice(1),initial.slice(0,6));
+              await swipe(-95);
+              assert.deepEqual(await week(),initial);
+              assert.equal(await reopened.locator('#chart .selected').getAttribute('title'),initial[3]);
               await reopened.locator('[data-page="calendar"]').click();
               await reopened.locator('[data-month="-1"]').click();
               assert.ok(await reopened.locator('.cal').isVisible());
