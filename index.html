@@ -114,7 +114,7 @@ let frame=0,shown=0;
 function ring(target,duration){
  cancelAnimationFrame(frame);
  const arc=$('arc'),ctx=arc.getContext('2d'),start=shown;
- const blue='#0075ee',cyan='#00d5ff',top=-Math.PI/2;
+ const blue='#0075ee',top=-Math.PI/2;
  function paint(n,shine){
    shown=n;
    arc.dataset.minutes=n;
@@ -123,19 +123,28 @@ function ring(target,duration){
    if(n<=0)return;
    const fraction=n/960,angle=top+2*Math.PI*fraction;
    const x=137*Math.cos(angle),y=137*Math.sin(angle);
-   // Map the entire color range to the visible sweep, including intermediate frames.
+   // Fit blue to cyan into a short arc. After half a turn keep the
+   // palette anchored and return smoothly to blue on the second half.
+   const period=Math.min(1,2*fraction);
    const gradient=ctx.createConicGradient(top,0,0);
-   gradient.addColorStop(0,blue);
-   gradient.addColorStop(fraction,cyan);
+   function colorAt(phase){
+     const mix=(1-Math.cos(2*Math.PI*phase))/2;
+     return 'rgb(0,'+Math.round(117+96*mix)+','+Math.round(238+17*mix)+')'
+   }
+   for(let j=0;j<=32;j++)gradient.addColorStop(period*j/32,colorAt(j/32));
    ctx.strokeStyle=gradient;
    ctx.lineWidth=15;
-   ctx.beginPath();ctx.arc(0,0,137,top,angle);ctx.stroke();
+   ctx.beginPath();ctx.arc(0,0,137,top,angle);
+   if(fraction===1)ctx.closePath();
+   ctx.stroke();
    function dot(x,y,r,color){
      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()
    }
    // Solid caps avoid wrapping the end color onto the start of a short arc.
-   dot(0,-137,7.5,blue);
-   dot(x,y,7.5,cyan);
+   if(fraction<1){
+     dot(0,-137,7.5,blue);
+     dot(x,y,7.5,colorAt(fraction/period))
+   }
    if(shine)dot(x,y,4,'rgba(255,255,255,'+shine+')')
  }
  if(!duration||start===target||reduced.matches)return paint(target,0);
