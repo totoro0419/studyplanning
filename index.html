@@ -1,56 +1,61 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Ledger</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study Ledger"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./study-ledger-icon.svg?v=8" type="image/svg+xml"><link rel="apple-touch-icon" href="./study-ledger-icon.svg?v=8"><style>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Ledger</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study Ledger"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./study-ledger-icon.svg?v=9" type="image/svg+xml"><link rel="apple-touch-icon" href="./study-ledger-icon.svg?v=9"><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--blue:#0077b8;--ink:#095681;--line:#d9edf7;color:var(--ink);font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+:root{--blue:#006692;--cyan:#00c9f5;--ink:#10213e;--line:#dbe1e8;color:var(--ink);font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 body{margin:0 auto;max-width:560px;padding:0 5vw 0;padding-inline:min(5vw,24px)}
 header,nav,.row,.buttons,.dates,.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{height:60px;border-bottom:1px solid var(--line)}
 .brand{font:bold 19px Arial;letter-spacing:-.8px}
 button,input{font:inherit;color:inherit;min-width:0}
-button{background:#edf8fe;border:0;border-radius:14px;font-weight:700;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button{background:white;border:1px solid #c5cfdc;border-radius:5px;font-weight:700;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.96);filter:brightness(.94)}
 nav{background:white;position:sticky;bottom:0;border-top:1px solid var(--line);padding:7px 0 max(7px,env(safe-area-inset-bottom));z-index:2}
-nav button{flex:1;background:white;color:#487087;font-size:12px;padding:4px 0}
+nav button{flex:1;border:none;border-radius:0;background:white;color:#526177;font-size:12px;padding:4px 0}
 nav svg{display:block;margin:0 auto 3px}
-.active,#today{color:var(--blue);background:#e2f5ff}
+nav .active{color:var(--ink);position:relative}
+nav .active:before{content:"";position:absolute;top:-7px;left:25%;width:50%;height:3px;background:var(--cyan)}
+#today{border-color:var(--ink);border-radius:4px}
+button:focus-visible,.range:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #today{min-height:38px;font-size:13px}
 .dates{margin:12px auto 0;max-width:340px;font-size:19px}
-.dates button,[data-month]{font:26px Arial;background:white;width:44px}
+.dates button,[data-month]{border:0;font:26px Arial;background:white;width:44px}
 main{min-height:calc(100svh - 128px - env(safe-area-inset-bottom))}
 .home{display:flex;flex-direction:column;justify-content:space-evenly}
 .dial{position:relative;width:min(74vw,37svh,320px);margin:6px auto;container-type:inline-size}
 .dial svg{display:block;width:100%}
 .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-small{color:#416b83;font-size:12px;font-weight:600}
+small{color:#4d5d73;font-size:12px;font-weight:600}
 .center small{font:bold 4cqw Arial;letter-spacing:.17em;color:var(--blue)}
-output{font:bold 22cqw Arial;letter-spacing:-.07em;margin:2cqw 0}
-output span{font-size:8cqw;letter-spacing:0;margin:0 1cqw;color:#407595}
+output{font:800 22cqw Arial,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:2cqw 0}
+output span{font-size:8cqw;letter-spacing:0;margin:0 1cqw;color:#334660}
 #arc{transition:stroke-dasharray .28s ease-out}
-.range{appearance:none;width:100%;margin:0;height:36px;background:linear-gradient(to right,var(--blue) var(--v),var(--line) var(--v)) center/100% 5px no-repeat;touch-action:pan-y}
-.range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:var(--blue);border:3px solid white;border-radius:50%;box-shadow:0 1px 7px #008bd04d}
-.scale{font:12px Arial;color:#406c84;margin:-3px 0 14px}
+.range{appearance:none;width:100%;margin:0;height:36px;background:linear-gradient(to right,var(--cyan) var(--v),var(--line) var(--v)) center/100% 5px no-repeat;touch-action:pan-y}
+.range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:var(--ink);border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px var(--ink)}
+.scale{font:12px Arial;color:#526177;margin:-3px 0 14px}
 .buttons button{flex:1;padding:0 3px;min-height:50px;font-size:15px;white-space:nowrap}
-.primary,.chosen{background:var(--blue);color:white}
-.summary,.panel{border:1px solid var(--line);border-radius:22px;padding:18px;margin:16px 0}
-.summary{display:grid;grid-template-columns:40% 60%;align-items:center;background:linear-gradient(115deg,#e7f7ff,#f8fdff);padding:16px}
+.primary,.chosen{background:var(--cyan);border-color:var(--cyan);color:var(--ink);font-weight:800}
+.buttons .primary{font-size:16px}
+.summary>div+div{border-left:1px solid var(--line);padding-left:12px}
+.summary,.panel{border:1px solid var(--line);border-radius:6px;padding:18px;margin:16px 0}
+.summary{display:grid;grid-template-columns:40% 60%;align-items:center;border:0;border-top:2px solid var(--ink);border-radius:0;padding:16px 0}
 .metric{font:bold clamp(19px,5.7vw,27px) Arial;letter-spacing:-1px;margin:9px 0}
 .metric span{font-size:14px;margin-right:3px}
-.chart{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;height:82px;text-align:center;color:#3a6984;font:11px Arial}
-.chart i{display:block;background:#8ad8fa;border-radius:5px;margin:4px auto;width:56%}
-.chart div:last-child i{background:var(--blue)}
+.chart{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;height:82px;text-align:center;color:#455771;font:11px Arial}
+.chart i{display:block;background:#546881;border-radius:1px;margin:4px auto;width:56%}
+.chart div:last-child i{background:var(--cyan)}
 .chart div:last-child{color:var(--blue);font-weight:bold}
 h1{font-size:26px}h2{font-size:16px;margin:0 0 10px}
 .grid,.cal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid section{margin:0;padding:14px}.big{font-size:clamp(17px,5vw,24px);font-weight:750;margin-top:6px}
-.muted,.field{font-size:12px;color:#426c83}
+.muted,.field{font-size:12px;color:#46566c}
 .cal{grid-template-columns:repeat(7,1fr);gap:4px}
-.day{padding:0;border-radius:10px;height:58px;font-size:14px}
+.day{padding:0;border-radius:3px;height:58px;font-size:14px}
 .day div{font:11px Arial;margin-top:5px;color:inherit}
-.field input{display:block;width:100%;background:white;padding:8px 2px;border:1px solid #bddfee;border-radius:8px;margin-top:6px}
-@media(max-height:740px){header{height:48px}.dates,.summary{margin-top:5px}.dial{width:min(31svh,66vw)}.summary{padding:10px;margin-bottom:6px}.scale{margin-bottom:6px}}
+.field input{display:block;width:100%;background:white;padding:8px 2px;border:1px solid #bdc7d3;border-radius:4px;margin-top:6px}
+@media(max-height:740px){header{height:48px}.dates,.summary{margin-top:5px}.dial{width:min(31svh,66vw)}.summary{padding:10px 0;margin-bottom:6px}.scale{margin-bottom:6px}}
 @media(min-width:900px){body{max-width:920px}header{height:80px}nav{position:absolute;top:14px;bottom:auto;right:calc(50% - 420px);width:350px;border:0;padding:0}#today{margin-right:380px}.home{display:grid;grid-template-columns:46% 50%;grid-template-rows:auto auto;align-content:center;align-items:center;gap:16px}.hero{grid-row:1/3}.dial{width:345px}.summary{align-self:end;margin:0}.controls{align-self:start;grid-row:2;grid-column:2}.home{min-height:75vh}main:not(.home){max-width:620px;margin:auto}}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
 </style>
-<header><div class="brand"><img src="./study-ledger-logo.svg?v=8" width="168" alt="Study Ledger"></div><button id="today" data-today>今日</button></header>
+<header><div class="brand"><img src="./study-ledger-logo.svg?v=9" width="168" alt="Study Ledger"></div><button id="today" data-today>今日</button></header>
 <main id="view"></main><nav></nav><input type="file" id="importfile" accept=".json" hidden>
 <script>
 const KEY='study-ledger-v1';const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const today=()=>{let d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);return iso(d)};const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));const fmt=n=>Math.floor(n/60)+'時間'+(n%60?'30分':'');let data;try{data=JSON.parse(localStorage.getItem(KEY))}catch{}if(!data||typeof data.days!=='object'||!Array.isArray(data.books))data={days:{},books:[],selected:today()};data.selected=today();let page='home',month=today().slice(0,7);let lastStudyDay=today();const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch{alert('保存できませんでした。バックアップを作成してください。')}};const val=k=>Math.max(0,Math.min(960,Number(data.days[k])||0));
@@ -61,7 +66,7 @@ const navs=[
  ['calendar','カレンダー','M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7'],
  ['stats','統計','M4 20V13H7V20ZM11 20V8H14V20ZM18 20V3H21V20Z']
 ];
-document.querySelector('nav').innerHTML=navs.map(([k,n,d])=>`<button data-page="${k}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>${n}</button>`).join('');
+document.querySelector('nav').innerHTML=navs.map(([k,n,d])=>`<button data-page="${k}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="butt"><path d="${d}"/></svg>${n}</button>`).join('');
 function shift(k,n){
  const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)
 }
@@ -74,10 +79,10 @@ function home(){
  const date=studyDate(data.selected);
  return `<div class="hero"><div class="dates"><button data-day="-1" aria-label="前日">‹</button><strong>${date.title} <small>${date.weekday}</small></strong><button data-day="1" aria-label="翌日">›</button></div>
  <div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true">
- <defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#23caff"/><stop offset="1" stop-color="#0089d6"/></linearGradient></defs>
- <circle cx="150" cy="150" r="137" fill="none" stroke="#e6f5fc" stroke-width="15"/>
+ <defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#00d5ff"/><stop offset="1" stop-color="#0075ee"/></linearGradient></defs>
+ <circle cx="150" cy="150" r="137" fill="none" stroke="#e9edf2" stroke-width="15"/>
  <circle id="arc" cx="150" cy="150" r="137" fill="none" stroke="url(#blue)" stroke-width="15" stroke-linecap="round" pathLength="960" transform="rotate(-90 150 150)"/>
- ${Array.from({length:64},(_,i)=>`<path transform="rotate(${i*360/64} 150 150)" d="M150 27v${i%4?4:9}" stroke="${i%4?'#c9e9fa':'#71b8df'}" stroke-width="2"/>`).join('')}</svg>
+ ${Array.from({length:64},(_,i)=>`<path transform="rotate(${i*360/64} 150 150)" d="M150 27v${i%4?4:9}" stroke="${i%4?'#c5cfda':'#52647d'}" stroke-width="2"/>`).join('')}</svg>
  <div class="center"><small>${data.selected===today()?'TODAY':'STUDY TIME'}</small><output id="time"></output><small>学習時間</small></div></div></div>
  <div class="controls"><input class="range" aria-label="勉強時間（分）" type="range" id="timeSlider" min="0" max="960" step="30">
  <div class="row scale"><span>0h</span><span>4h</span><span>8h</span><span>12h</span><span>16h</span></div>
