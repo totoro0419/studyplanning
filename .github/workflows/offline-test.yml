@@ -118,6 +118,20 @@ jobs:
               await reopened.locator('[data-page="calendar"]').click();
               await reopened.locator('[data-month="-1"]').click();
               assert.ok(await reopened.locator('.cal').isVisible());
+              await reopened.locator('[data-page="stats"]').click();
+              const ym=initial[3].slice(0,7);
+              await reopened.locator('#winterStart').fill(ym+'-10');
+              await reopened.locator('#winterEnd').fill(ym+'-15');
+              await reopened.locator('[data-page="calendar"]').click();
+              assert.equal(await reopened.locator('.day.winter').count(),6);
+              await reopened.locator('[data-date="'+ym+'-12"]').click();
+              await reopened.locator('[data-page="calendar"]').click();
+              const bg=day=>reopened.locator('[data-date="'+ym+'-'+day+'"]').evaluate(el=>getComputedStyle(el).backgroundColor);
+              assert.equal(await bg('10'),await bg('15'));
+              assert.notEqual(await bg('10'),await bg('09'));
+              assert.notEqual(await bg('15'),await bg('16'));
+              assert.notEqual(await bg('12'),await bg('10'));
+              assert.equal(await reopened.locator('[data-date="'+ym+'-09"] .muted').textContent(),'');
               console.log('PASS: offline launch, edit, persistence, navigation');
             } finally {await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
