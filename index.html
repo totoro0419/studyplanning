@@ -1,4 +1,5 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Ledger</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study Ledger"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./study-ledger-icon.svg?v=10" type="image/svg+xml"><link rel="apple-touch-icon" href="./study-ledger-icon.svg?v=10"><style>
+html,body{overscroll-behavior-y:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--blue:#1854b8;--accent:#1766d6;--action:linear-gradient(112deg,#194db9,#076cd4);--ink:#10213e;--line:#dbe1e8;color:var(--ink);font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 body{margin:0 auto;max-width:560px;padding:0 5vw 0;padding-inline:min(5vw,24px)}
@@ -238,7 +239,7 @@ function setVal(n,direct=false){
  if(!direct)persist();
  else queueSave()
 }
-function render(direction=0,launch=false){
+function render(direction=0){
  cancelAnimationFrame(frame);
  const sameHome=view.className==='home'&&page==='home'&&direction;
  if(sameHome){
@@ -251,7 +252,7 @@ function render(direction=0,launch=false){
  document.querySelector('nav').style.setProperty('--tab',navs.findIndex(([k])=>k===page));
  for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.page===page);
  if(page==='home'){
-   refresh(0,launch?650:sameHome?450:0);
+   refresh(0,sameHome?450:0);
    slide(view.querySelector('.dates strong'),direction,220)
  }
  if(page==='calendar'&&direction){
@@ -323,6 +324,11 @@ document.addEventListener('pointerdown',e=>{
    e.preventDefault();e.stopPropagation();
  }
 },true);
-document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=Math.max(0,Math.min(960,Math.round(Number(n)/30)*30))}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render(0,true);setInterval(()=>{let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){data.selected=t;persist();render()}else if(page==="home")refresh()}},15000);
+document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=Math.max(0,Math.min(960,Math.round(Number(n)/30)*30))}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render();
+function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){data.selected=t;persist();render()}else if(page==="home")refresh()}}
+setInterval(syncDay,15000);
+window.addEventListener('pageshow',syncDay);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDay()});
+window.launchQueue?.setConsumer(()=>syncDay());
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('Service worker unavailable',err))})}
 </script></html>
