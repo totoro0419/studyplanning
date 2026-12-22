@@ -6,6 +6,7 @@
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
+  "launch_handler": {"client_mode":"focus-existing"},
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
