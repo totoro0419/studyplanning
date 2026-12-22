@@ -50,7 +50,15 @@ jobs:
               assert.match(recorded,/^1h30m$/);
               await page.close();
               const reopened=await context.newPage();
+              await reopened.addInitScript(()=>{
+                document.addEventListener('DOMContentLoaded',()=>{
+                  window.initialMinutes=document.querySelector('#arc')?.dataset.minutes;
+                });
+              });
               await reopened.goto(url);
+              assert.equal(await reopened.evaluate(()=>window.initialMinutes),'90');
+              await reopened.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+              assert.equal(await reopened.locator('#arc').getAttribute('data-minutes'),'90');
               await reopened.locator('header img').evaluate(img=>img.decode());
               assert.match(await reopened.locator('header img').getAttribute('src'),/study-ledger-logo\.svg/);
               assert.equal(await reopened.locator('#time').textContent(),recorded);
