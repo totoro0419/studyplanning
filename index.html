@@ -116,6 +116,7 @@ let frame=0,shown=0;
 function ring(target,duration){
  cancelAnimationFrame(frame);
  const arc=$('arc'),ctx=arc.getContext('2d'),start=shown;
+ if(!ctx||ctx.isContextLost?.())return;
  const blue='#0075ee',top=-Math.PI/2;
  function paint(n,shine){
    shown=n;
@@ -327,8 +328,24 @@ document.addEventListener('pointerdown',e=>{
 document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=Math.max(0,Math.min(960,Math.round(Number(n)/30)*30))}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render();
 function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){data.selected=t;persist();render()}else if(page==="home")refresh()}}
 setInterval(syncDay,15000);
-window.addEventListener('pageshow',syncDay);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDay()});
-window.launchQueue?.setConsumer(()=>syncDay());
+// The canvas bitmap can disappear while the DOM and the selected date survive.
+let resumeFrame=0;
+function restoreOnReturn(){
+ if(document.hidden)return;
+ syncDay();
+ if(page!=='home'||resumeFrame)return;
+ resumeFrame=requestAnimationFrame(()=>{
+   resumeFrame=0;
+   if(!document.hidden&&page==='home'&&$('arc'))ring(val(data.selected),0)
+ })
+}
+window.addEventListener('pageshow',restoreOnReturn);
+window.addEventListener('focus',restoreOnReturn);
+document.addEventListener('visibilitychange',restoreOnReturn);
+document.addEventListener('resume',restoreOnReturn);
+view.addEventListener('contextrestored',e=>{
+ if(e.target.id==='arc')restoreOnReturn()
+},true);
+window.launchQueue?.setConsumer(restoreOnReturn);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('Service worker unavailable',err))})}
 </script></html>
