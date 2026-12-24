@@ -57,7 +57,21 @@ jobs:
               });
               await reopened.goto(url);
               assert.equal(await reopened.evaluate(()=>window.initialMinutes),'90');
-              await reopened.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+              for(const event of ['visibilitychange','pageshow','focus','contextrestored','resume']){
+                const result=await reopened.evaluate(async type=>{
+                  const canvas=document.querySelector('#arc'),ctx=canvas.getContext('2d');
+                  const pixel=()=>ctx.getImageData(569,56,1,1).data[3];
+                  const before=pixel();
+                  ctx.resetTransform();ctx.clearRect(0,0,900,900);
+                  const blank=pixel();
+                  const source=type==='contextrestored'?canvas:['visibilitychange','resume'].includes(type)?document:window;
+                  source.dispatchEvent(new Event(type));
+                  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+                  return [before,blank,pixel(),document.querySelector('#time').textContent];
+                },event);
+                console.log('Ring recovery',event,result);
+                assert.deepEqual(result,[255,0,255,'1h30m']);
+              }
               assert.equal(await reopened.locator('#arc').getAttribute('data-minutes'),'90');
               await reopened.locator('header img').evaluate(img=>img.decode());
               assert.match(await reopened.locator('header img').getAttribute('src'),/study-ledger-logo\.svg/);
