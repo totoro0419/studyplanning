@@ -17,10 +17,20 @@ const { chromium } = require('playwright');
     });
     page = context.pages()[0] || await context.newPage();
     page.setDefaultTimeout(10000);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'launchQueue', {value:{setConsumer(fn){ window.relaunch = fn; }}});
+    });
     await page.clock.setFixedTime(new Date('2026-12-21T' + time + '+09:00'));
     const response = await page.goto(url);
     if (offline) assert.ok(response.fromServiceWorker());
     else await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  }
+  async function checkRecordFace() {
+    assert.ok(await page.isVisible('#manualControls'));
+    assert.ok(await page.isHidden('#timerControls'));
+    await page.evaluate(() => window.relaunch());
+    assert.ok(await page.isVisible('#manualControls'));
+    assert.ok(await page.isHidden('#timerControls'));
   }
   async function restored(state, remaining) {
     assert.ok(await page.isVisible('#timerControls'));
@@ -46,8 +56,14 @@ const { chromium } = require('playwright');
     await page.fill('#timerMinutes', '15');
     await toggle('計測中');
 
+    // Returning to the record face before closing must not stop or reopen the timer.
+    await page.tap('.dial');
+    await checkRecordFace();
     // The 04:00 boundary passes while Chromium is fully closed.
     await launch('04:00:15');
+    await checkRecordFace();
+    assert.equal(await page.textContent('#timerHint'), '残り 14:25');
+    await page.tap('.dial');
     await restored('計測中', '14:25');
     await toggle('一時停止');
     await launch('04:10:00');
@@ -55,18 +71,23 @@ const { chromium } = require('playwright');
     await toggle('計測中');
 
     // Only the 15 timed minutes are credited, once, to the original day.
+    await page.tap('.dial');
     await launch('04:25:00');
+    await checkRecordFace();
+    assert.equal(await page.textContent('#timerHint'), 'タイマー終了');
+    await page.tap('.dial');
     await restored('終了', '00:00');
     assert.equal(await page.textContent('#timerAdd'), '15分加算');
     await page.tap('#timerAdd');
     await page.locator('#manualControls').waitFor();
     await checkMinutes(15);
     await launch('04:25:20');
+    await checkRecordFace();
     await checkMinutes(15);
     await page.tap('.dial');
     assert.equal(await page.textContent('#countdown'), '15:00');
     assert.ok(await page.isHidden('#timerAdd'));
-    console.log('PASS: offline browser relaunch, study-day rollover, pause, expiry and manual credit');
+    console.log('PASS: dial selection, installed window reuse, offline browser relaunch, study-day rollover, pause, expiry and manual credit');
   } finally {
     await context?.close();
     await rm(profile, { recursive: true, force: true });

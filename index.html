@@ -305,7 +305,14 @@ const quarter=15*60;
 const roundQuarter=seconds=>Math.round(seconds/quarter)*quarter;
 // Only normalize the next preset. In-flight timers keep their original deadline.
 const preset=seconds=>Math.max(quarter,Math.min(960*60,roundQuarter(seconds||30*60)));
-let timerOpen=!!data.timer?.day, timerTick=0, noticeHandle=0, savingTimer=false;
+// The selected face is independent of the timer's running or paused state.
+const faceKey=KEY+'-face';
+let timerOpen=false, timerTick=0, noticeHandle=0, savingTimer=false;
+try{timerOpen=localStorage.getItem(faceKey)==='timer'}catch{}
+function selectFace(open){
+ timerOpen=open;
+ try{localStorage.setItem(faceKey,open?'timer':'record')}catch{}
+}
 let announcedEnd=null;
 const selectedDate=()=>timerOpen&&data.timer?.day||data.selected;
 function drawDate(){
@@ -408,7 +415,7 @@ function showTimer(animate=false){
 }
 function flipDial(){
  flushSave();
- timerOpen=!timerOpen;
+ selectFace(!timerOpen);
  if(data.timer?.day&&data.timer.day!==data.selected)refresh();
  showTimer(true);
  view.querySelector('.dial').focus({preventScroll:true})
@@ -465,7 +472,7 @@ async function timerAction(action){
    draftSeconds=preset(duration);
    if(page!=='home')return;
    if(action==='add'){
-     timerOpen=false;
+     selectFace(false);
      refresh(1,420);
      // Keep a second tap from landing on a manual increment just beneath the button.
      const controls=$('manualControls');
@@ -633,7 +640,7 @@ document.addEventListener('click',e=>{
  if(b.id==='confirmReset')return timerAction('reset');
  if(x.add)return setVal(val(data.selected)+Number(x.add));
  if(x.page){if(page===x.page)return;page=x.page;month=data.selected.slice(0,7)}
- else if(x.date||'today' in x){timerOpen=false;data.selected=x.date||today();page='home'}
+ else if(x.date||'today' in x){selectFace(false);data.selected=x.date||today();page='home'}
  else if(x.day)return changeDay(+x.day);
  else if(x.month){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+Number(x.month));month=iso(d).slice(0,7)}
  else if('import' in x)return $('importfile').click();
@@ -657,7 +664,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=bounded(n)}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,timer:data.timer,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});
 render();
-if(timerOpen&&elapsedMs(data.timer)<data.timer.duration*1000){
+if(timerOpen&&data.timer?.day&&elapsedMs(data.timer)<data.timer.duration*1000){
  const start=originalStart(data.timer);
  if(start!=null){
    const d=new Date(start);
@@ -693,16 +700,7 @@ document.addEventListener('resume',restoreOnReturn);
 view.addEventListener('contextrestored',e=>{
  if(e.target.id==='arc')restoreOnReturn()
 },true);
-// The installed app may reopen an existing window instead of loading a new document.
-window.launchQueue?.setConsumer(()=>{
- restoreOnReturn();
- if(data.timer?.day&&(page!=='home'||!timerOpen)){
-   flushSave();
-   page='home';
-   timerOpen=true;
-   render();
-   scrollTo(0,0)
- }
-});
+// Reusing an installed window must not change the visible page or dial.
+window.launchQueue?.setConsumer(restoreOnReturn);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('Service worker unavailable',err))})}
 </script></html>
