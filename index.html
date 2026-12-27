@@ -81,7 +81,7 @@ h1{font-size:26px}h2{font-size:16px;margin:0 0 10px}
 .dial:active{transform:none}
 .dial .ticks{width:100%;display:block}
 .rotor{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 430ms cubic-bezier(.3,.05,.2,1);pointer-events:none}
-.timerMode .rotor{transform:rotateY(180deg)}
+.timerMode .rotor{transform:rotateY(-180deg)}
 .center{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .timerFace{transform:rotateY(180deg)}
 .center .hint{display:flex;align-items:center;justify-content:center;gap:1.4cqw;font:700 clamp(11px,4.5cqw,15px) system-ui;letter-spacing:.02em}
@@ -315,8 +315,10 @@ function drawDate(){
  view.querySelector('.dates').classList.toggle('locked',!!data.timer?.day);
  $('studyLabel').textContent=data.selected===today()?'TODAY':'STUDY TIME'
 }
-function elapsedMs(timer){
- const run=timer.startedAt===null?0:Math.max(0,Date.now()-timer.startedAt);
+// Older timers only have the current segment. Do not guess a pre-pause start.
+const originalStart=t=>t.firstStartedAt??(t.elapsed===0?t.startedAt:null);
+function elapsedMs(timer,now=Date.now()){
+ const run=timer.startedAt===null?0:Math.max(0,now-timer.startedAt);
  return Math.min(timer.duration*1000,timer.elapsed+run)
 }
 function settings(){
@@ -434,14 +436,17 @@ async function timerAction(action){
  if(savingTimer||!timerOpen)return;
  const t=data.timer,active=!!t?.day;
  if(!active&&(action!=='toggle'||!validTime(true)))return;
- const elapsed=active?elapsedMs(t):0;
+ const now=Date.now();
+ const elapsed=active?elapsedMs(t,now):0;
  const duration=active?t.duration:settings();
  const seconds=action==='add'?Math.floor(elapsed/1000):0;
  if((action==='add'&&!seconds)||(action==='toggle'&&elapsed>=duration*1000))return;
  const day=active?t.day:data.selected;
  const running=active&&t.startedAt!==null;
+ // Keep the original start through pauses. startedAt anchors only the running segment.
+ const firstStartedAt=active?originalStart(t):now;
  const next=action==='toggle'
-   ?{duration,day,elapsed,startedAt:running?null:Date.now()}
+   ?{duration,day,elapsed,firstStartedAt,startedAt:running?null:now}
    :{duration};
  savingTimer=true;
  function save(){
@@ -671,13 +676,27 @@ document.addEventListener('pointerdown',e=>{
    e.preventDefault();e.stopPropagation();
  }
 },true);
-document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=bounded(n)}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,timer:data.timer,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render();
+document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=bounded(n)}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,timer:data.timer,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});
+render();
+if(timerOpen&&elapsedMs(data.timer)<data.timer.duration*1000){
+ const start=originalStart(data.timer);
+ if(start!=null){
+   const d=new Date(start);
+   announce(pad(d.getHours())+':'+pad(d.getMinutes())+' 開始のタイマーを復元しました')
+ }
+}
 function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){flushSave();data.selected=t;render()}else if(page==="home")refresh()}}
 setInterval(syncDay,15000);
 // The canvas bitmap can disappear while the DOM and the selected date survive.
 let resumeFrame=0;
 function restoreOnReturn(){
  if(document.hidden)return;
+ // A suspended window may not have received a timer update from another window.
+ if(!saveHandle&&!savingTimer){
+   let latest;
+   try{latest=readLedger()}catch{}
+   if(latest&&JSON.stringify(data.timer)!==JSON.stringify(latest.timer))syncLedger(latest)
+ }
  syncDay();
  if(page!=='home'||resumeFrame)return;
  resumeFrame=requestAnimationFrame(()=>{
@@ -695,6 +714,16 @@ document.addEventListener('resume',restoreOnReturn);
 view.addEventListener('contextrestored',e=>{
  if(e.target.id==='arc')restoreOnReturn()
 },true);
-window.launchQueue?.setConsumer(restoreOnReturn);
+// The installed app may reopen an existing window instead of loading a new document.
+window.launchQueue?.setConsumer(()=>{
+ restoreOnReturn();
+ if(data.timer?.day&&(page!=='home'||!timerOpen)){
+   flushSave();
+   page='home';
+   timerOpen=true;
+   render();
+   scrollTo(0,0)
+ }
+});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('Service worker unavailable',err))})}
 </script></html>

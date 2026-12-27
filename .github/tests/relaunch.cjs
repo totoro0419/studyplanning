@@ -1,0 +1,73 @@
+// Serve Study Ledger locally, then run with Node and Playwright.
+const assert = require('node:assert/strict');
+const { mkdtemp, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'study-ledger-'));
+  const url = process.env.STUDY_URL || 'http://127.0.0.1:8651/';
+  let context, page;
+  async function launch(time, offline = true) {
+    await context?.close();
+    context = await chromium.launchPersistentContext(profile, {
+      executablePath: process.env.CHROMIUM_PATH, offline, hasTouch: true,
+      timezoneId: 'Asia/Tokyo', locale: 'ja-JP', reducedMotion: 'reduce'
+    });
+    page = context.pages()[0] || await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.clock.setFixedTime(new Date('2026-12-21T' + time + '+09:00'));
+    const response = await page.goto(url);
+    if (offline) assert.ok(response.fromServiceWorker());
+    else await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  }
+  async function restored(state, remaining) {
+    assert.ok(await page.isVisible('#timerControls'));
+    assert.equal(await page.textContent('#timerState'), state);
+    assert.equal(await page.textContent('#countdown'), remaining);
+    assert.match(await page.textContent('.dates strong'), /12月20日/);
+    const timer = await page.evaluate(() => JSON.parse(localStorage.getItem('study-ledger-v1')).timer);
+    assert.equal(timer.firstStartedAt, Date.parse('2026-12-21T03:59:40+09:00'));
+    await checkMinutes(0);
+  }
+  async function checkMinutes(minutes) {
+    const days = await page.evaluate(() => JSON.parse(localStorage.getItem('study-ledger-v1')).days);
+    assert.equal(days['2026-12-20'] || 0, minutes);
+    assert.equal(days['2026-12-21'] || 0, 0);
+  }
+  async function toggle(expected) {
+    await page.tap('#timerToggle');
+    await page.locator('#timerState').filter({ hasText: expected }).waitFor();
+  }
+  try {
+    await launch('03:59:40', false);
+    await page.tap('.dial');
+    await page.fill('#timerMinutes', '2');
+    await toggle('計測中');
+
+    // The 04:00 boundary passes while Chromium is fully closed.
+    await launch('04:00:15');
+    await restored('計測中', '01:25');
+    await toggle('一時停止');
+    await launch('04:10:00');
+    await restored('一時停止', '01:25');
+    await toggle('計測中');
+
+    // Only the two timed minutes are credited, once, to the original day.
+    await launch('04:12:00');
+    await restored('終了', '00:00');
+    await page.tap('#timerAdd');
+    await page.locator('#manualControls').waitFor();
+    await checkMinutes(2);
+    await launch('04:12:20');
+    await checkMinutes(2);
+    await page.tap('.dial');
+    assert.equal(await page.textContent('#countdown'), '02:00');
+    assert.ok(await page.isDisabled('#timerAdd'));
+    console.log('PASS: offline browser relaunch, study-day rollover, pause, expiry and manual credit');
+  } finally {
+    await context?.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
