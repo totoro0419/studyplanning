@@ -105,6 +105,8 @@ jobs:
               assert.equal(await reopened.locator('#time').textContent(),'6h30m');
               await reopened.locator('[data-add="-30"]').click();
               await reopened.locator('#timeSlider').press('ArrowRight');
+              assert.equal(await reopened.locator('#time').textContent(),'6h15m');
+              await reopened.locator('#timeSlider').press('ArrowRight');
               assert.equal(await reopened.locator('#arc').evaluate(e=>Number(e.dataset.minutes)),390);
               await reopened.emulateMedia({reducedMotion:'reduce'});
               await reopened.locator('[data-day="-1"]').click();

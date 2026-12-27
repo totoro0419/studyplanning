@@ -34,61 +34,82 @@ const { chromium } = require('playwright');
       assert.equal(await page.locator('#time').textContent(), text);
       await ledger(seconds);
     };
-    async function start(hours, minutes, seconds) {
-      await dial.tap();
-      await page.fill('#timerHours', String(hours));
-      await page.fill('#timerMinutes', String(minutes));
-      await page.fill('#timerSeconds', String(seconds));
-      await toggle.filter({ hasText: 'スタート' }).tap();
-      await toggle.filter({ hasText: 'ストップ' }).waitFor();
+    const input = page.locator('#timerMinutes');
+    const slider = page.locator('#timeSlider');
+    assert.equal(await slider.getAttribute('step'), '15');
+    await slider.press('ArrowRight');
+    await recorded('0h15m', 900);
+    await page.tap('[data-add="30"]');
+    await recorded('0h45m', 2700);
+    await slider.press('ArrowLeft');
+    await recorded('0h30m', 1800);
+
+    await dial.tap();
+    assert.ok(await add.isHidden());
+    assert.equal(await input.inputValue(), '30');
+    await page.tap('[data-adjust="-15"]');
+    assert.ok(await page.isDisabled('[data-adjust="-15"]'));
+    await page.tap('[data-adjust="15"]');
+    for (const [typed, minutes] of [['1','15'],['22','15'],['22.5','30'],['23','30'],['62','60'],['960','960']]) {
+      await input.fill(typed);
+      await input.blur();
+      assert.equal(await input.inputValue(), minutes);
     }
-
-    // A running timer continues on the chart. Rapid duplicate submission credits once.
-    await start(1, 2, 5);
-    await page.clock.runFor(5000);
+    assert.ok(await page.isDisabled('[data-adjust="15"]'));
+    await input.fill('0');
+    assert.ok(await toggle.isDisabled());
+    await input.fill('25');
+    await toggle.tap();
+    await toggle.filter({hasText:'ストップ'}).waitFor();
+    assert.equal(await remaining.textContent(), '30:00');
+    await page.clock.fastForward(10*60000);
+    assert.ok(await add.isHidden());
     await dial.tap();
-    await page.clock.fastForward(60000);
+    await page.clock.fastForward(2*60000);
     await dial.tap();
-    assert.equal((await remaining.textContent()).trim(), '1:01:00');
-    await ledger(0);
+    assert.equal(await remaining.textContent(), '18:00');
+    await toggle.tap();
+    await toggle.filter({hasText:'再開'}).waitFor();
+    await page.clock.fastForward(40*60000);
+    assert.equal(await remaining.textContent(), '18:00');
+    assert.ok(await add.isHidden());
+    await page.evaluate(() => timerAction('add'));
+    await ledger(1800);
+    await toggle.tap();
+    await toggle.filter({hasText:'ストップ'}).waitFor();
+    await page.reload();
+    await page.clock.fastForward(18*60000 - 1000);
+    assert.ok(await add.isHidden());
+    assert.equal(await remaining.textContent(), '00:01');
+    await page.clock.runFor(1000);
+    await ledger(1800);
+    assert.ok(await toggle.isHidden());
+    assert.ok(await add.isVisible());
+    assert.equal(await add.textContent(), '30分加算');
     await add.evaluate(button => { button.click(); button.click(); });
-    await recorded('0h01m05s', 65);
-
-    // Pausing alone never writes study time, and the stopped interval is excluded.
-    await start(0, 1, 10);
-    await page.clock.runFor(7000);
-    await toggle.tap();
-    await toggle.filter({ hasText: '再開' }).waitFor();
-    await page.clock.fastForward(90000);
-    assert.equal((await remaining.textContent()).trim(), '01:03');
-    await ledger(65);
-    await add.tap();
-    await recorded('0h01m12s', 72);
-
-    // Resume, reload offline while running, overshoot the deadline, then credit manually.
-    await start(0, 25, 0);
-    await page.clock.runFor(3000);
-    await toggle.tap();
-    await toggle.filter({ hasText: '再開' }).waitFor();
-    await page.clock.fastForward(120000);
-    await toggle.tap();
-    await toggle.filter({ hasText: 'ストップ' }).waitFor();
-    await page.clock.runFor(2000);
+    await recorded('1h00m', 3600);
     await page.reload();
-    if (!(await add.isVisible())) await dial.tap();
-    assert.equal((await remaining.textContent()).trim(), '24:55');
-    await page.clock.fastForward(26 * 60000);
-    assert.equal((await remaining.textContent()).trim(), '00:00');
-    await ledger(72);
-    await add.tap();
-    await recorded('0h26m12s', 1572);
-    await page.reload();
-    await recorded('0h26m12s', 1572);
+    await recorded('1h00m', 3600);
     await dial.tap();
-    await toggle.filter({ hasText: 'スタート' }).waitFor();
-    assert.ok(await add.isDisabled());
+    assert.equal(await remaining.textContent(), '30:00');
+    assert.ok(await add.isHidden());
+
+    // A legacy session retains its deadline and rounds only the new credit.
+    await page.evaluate(() => {
+      const key = 'study-ledger-v1', v = JSON.parse(localStorage.getItem(key));
+      v.days['2026-12-20'] = 25.5;
+      v.timer = {day:'2026-12-20',duration:1500,elapsed:0,startedAt:Date.now()-1499000};
+      localStorage.setItem(key,JSON.stringify(v));
+    });
+    await page.reload();
+    await ledger(1530);
+    assert.ok(await add.isHidden());
+    await page.clock.runFor(1000);
+    assert.equal(await add.textContent(), '30分加算');
+    await add.tap();
+    await recorded('0h55m30s', 3330);
     assert.deepEqual(errors, []);
-    console.log('PASS: manual timer credits, pause/resume, duplicate prevention, offline recovery');
+    console.log('PASS: 15-minute controls, completion-only timer credits, pause/resume, duplicate prevention, offline recovery');
   } finally {
     await browser.close();
   }

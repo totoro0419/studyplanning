@@ -43,28 +43,29 @@ const { chromium } = require('playwright');
   try {
     await launch('03:59:40', false);
     await page.tap('.dial');
-    await page.fill('#timerMinutes', '2');
+    await page.fill('#timerMinutes', '15');
     await toggle('計測中');
 
     // The 04:00 boundary passes while Chromium is fully closed.
     await launch('04:00:15');
-    await restored('計測中', '01:25');
+    await restored('計測中', '14:25');
     await toggle('一時停止');
     await launch('04:10:00');
-    await restored('一時停止', '01:25');
+    await restored('一時停止', '14:25');
     await toggle('計測中');
 
-    // Only the two timed minutes are credited, once, to the original day.
-    await launch('04:12:00');
+    // Only the 15 timed minutes are credited, once, to the original day.
+    await launch('04:25:00');
     await restored('終了', '00:00');
+    assert.equal(await page.textContent('#timerAdd'), '15分加算');
     await page.tap('#timerAdd');
     await page.locator('#manualControls').waitFor();
-    await checkMinutes(2);
-    await launch('04:12:20');
-    await checkMinutes(2);
+    await checkMinutes(15);
+    await launch('04:25:20');
+    await checkMinutes(15);
     await page.tap('.dial');
-    assert.equal(await page.textContent('#countdown'), '02:00');
-    assert.ok(await page.isDisabled('#timerAdd'));
+    assert.equal(await page.textContent('#countdown'), '15:00');
+    assert.ok(await page.isHidden('#timerAdd'));
     console.log('PASS: offline browser relaunch, study-day rollover, pause, expiry and manual credit');
   } finally {
     await context?.close();
