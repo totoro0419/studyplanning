@@ -39,12 +39,11 @@ main{min-height:calc(100svh - 128px - env(safe-area-inset-bottom))}
 .home{display:flex;flex-direction:column;justify-content:space-evenly}
 .dial{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;position:relative;width:min(74vw,37svh,320px);margin:6px auto;container-type:inline-size}
 #arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.dial svg{display:block;width:100%}
 .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 small{color:#4d5d73;font-size:12px;font-weight:600}
 .center small{font:bold 4cqw Arial;letter-spacing:.17em;color:var(--blue)}
-output{font:800 22cqw Arial,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:2cqw 0}
-output span{font-size:8cqw;letter-spacing:0;margin:0 1cqw;color:#334660}
+#time{font:800 22cqw Arial,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:2cqw 0}
+#time span{font-size:8cqw;letter-spacing:0;margin:0 1cqw;color:#334660}
 
 .range{appearance:none;width:100%;margin:0;height:36px;background:linear-gradient(to right,var(--blue),var(--accent) var(--v),var(--line) var(--v)) center/100% 5px no-repeat;touch-action:pan-y}
 .range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:var(--ink);border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px var(--ink)}
@@ -77,11 +76,84 @@ h1{font-size:26px}h2{font-size:16px;margin:0 0 10px}
 @media(max-height:740px){header{height:48px}.dates,.summary{margin-top:5px}.dial{width:min(31svh,66vw)}.summary{padding:10px 0;margin-bottom:6px}.scale{margin-bottom:6px}}
 @media(min-width:900px){body{max-width:920px}header{height:80px}nav{position:absolute;top:14px;bottom:auto;right:calc(50% - 420px);width:350px;border:0;padding:0}#today{margin-right:380px}.home{display:grid;grid-template-columns:46% 50%;grid-template-rows:auto auto;align-content:center;align-items:center;gap:16px}.hero{grid-row:1/3}.dial{width:345px}.summary{align-self:end;margin:0}.controls{align-self:start;grid-row:2;grid-column:2}.home{min-height:75vh}main:not(.home){max-width:620px;margin:auto}}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
+/* The dial keeps one tap target and a fixed outer track while its faces turn. */
+.dial{display:block;background:none;border:0;padding:0;border-radius:50%;perspective:900px}
+.dial:active{transform:none}
+.dial .ticks{width:100%;display:block}
+.rotor{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 430ms cubic-bezier(.3,.05,.2,1);pointer-events:none}
+.timerMode .rotor{transform:rotateY(180deg)}
+.center{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.timerFace{transform:rotateY(180deg)}
+.center .hint{display:flex;align-items:center;justify-content:center;gap:1.4cqw;font:700 clamp(11px,4.5cqw,15px) system-ui;letter-spacing:.02em}
+.hint svg{width:5.6cqw;height:5.6cqw;flex:none}
+.hint:after{content:'›';font:normal 6cqw/1 Arial}
+#time[data-has-seconds]{font-size:16cqw}
+#time[data-has-seconds] span{font-size:5.5cqw;margin:0 .6cqw}
+#total[data-has-seconds]{font-size:clamp(15px,4.5vw,21px)}
+#total[data-has-seconds] span{font-size:11px;margin-right:1px}
+#countdown{font:bold 20cqw/1.15 Arial,sans-serif;letter-spacing:-.04em;margin:2cqw 0;font-variant-numeric:tabular-nums}
+#countdown.long{font-size:15cqw}
+#timerState{font:700 clamp(11px,4.6cqw,16px) system-ui;letter-spacing:.08em}
+.timerMode .dates.locked button{visibility:hidden}
+.timerControls{scroll-margin-block:12px 80px}
+.timerRow{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:4px;margin-bottom:12px}
+.timerRow[hidden],.buttons[hidden]{display:none}
+.timerRow button{padding:0 9px;color:var(--blue);font-size:14px}
+.duration{display:flex;align-items:baseline;gap:4px}
+.duration label{font-size:12px;font-weight:600;color:#46566c;white-space:nowrap}
+.duration input{border:none;border-bottom:2px solid #aab9cd;border-radius:0;padding:6px 0;background:white;color:var(--ink);font:bold clamp(20px,5.7vw,25px) Arial;width:1.65em;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.duration input::-webkit-inner-spin-button,.duration input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.duration input:focus{outline:none;background:#f1f6ff;border-color:var(--accent)}
+.duration input[aria-invalid=true]{border-color:#ad3126}
+#timerProgress{font-size:clamp(15px,4.5vw,19px);font-weight:700}
+#timerProgress small{margin-right:6px}
+#timerLimit{color:#526177;font-size:.8em;font-weight:600}
+#timerReset{border:0;display:inline-flex;gap:5px;align-items:center}
+.timerControls .buttons button{display:flex;align-items:center;justify-content:center;gap:6px}
+.timerControls button:disabled{background:#f1f4f8;color:#647189;border-color:transparent;cursor:default;transform:none}
+.timerError{font-size:13px;color:#a72b24;margin:0 0 8px}
+.timerError:empty,#notice:empty{display:none}
+#notice{position:fixed;bottom:calc(75px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;width:max-content;max-width:95vw;border-radius:5px;background:var(--ink);color:white;font-size:14px;padding:10px 14px;pointer-events:none}
+@media(max-width:360px){.duration{gap:2px}.duration input{width:1.5em}.timerRow button{padding:0 6px}.stats .chart,.day div{font-size:10px}}
+@media(max-height:740px){.timerRow{margin-bottom:6px}}
+@media(max-height:550px) and (max-width:899px){.dial{width:min(56vw,212px)}}
 </style>
 <header><div class="brand"><img src="./study-ledger-logo.svg?v=10" width="168" alt="Study Ledger"></div><button id="today" data-today>今日</button></header>
-<main id="view"></main><nav></nav><input type="file" id="importfile" accept=".json" hidden>
+<main id="view"></main><div id="notice" role="status"></div><nav></nav><input type="file" id="importfile" accept=".json" hidden>
 <script>
-const KEY='study-ledger-v1';const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const today=()=>{let d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);return iso(d)};const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));const fmt=n=>Math.floor(n/60)+'時間'+(n%60?'30分':'');let data;try{data=JSON.parse(localStorage.getItem(KEY))}catch{}if(!data||typeof data.days!=='object'||!Array.isArray(data.books))data={days:{},books:[],selected:today()};data.selected=today();let page='home',month=today().slice(0,7);let lastStudyDay=today();const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch{alert('保存できませんでした。バックアップを作成してください。')}};const val=k=>Math.max(0,Math.min(960,Number(data.days[k])||0));
+const KEY='study-ledger-v1';const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const today=()=>{let d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);return iso(d)};const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+// Keep the original minutes-based backup format. Use integer seconds for arithmetic.
+const secondsOf=n=>Math.round(n*60);
+const bounded=n=>Math.max(0,Math.min(960,secondsOf(Number(n)||0)/60));
+const pad=n=>String(n).padStart(2,'0');
+function clock(s){
+ const hours=Math.floor(s/3600);
+ return (hours?hours+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)
+}
+function fmt(n){
+ const s=secondsOf(n),h=Math.floor(s/3600),m=Math.floor(s/60)%60;
+ return (h?h+'時間':'')+(m?m+'分':'')+(s%60?s%60+'秒':'')||'0分'
+}
+function compact(n){
+ const s=secondsOf(n);
+ if(s%1800===0)return s/3600+'h';
+ if(s<60)return s+'秒';
+ return Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)
+}
+function readLedger(){
+ const saved=JSON.parse(localStorage.getItem(KEY));
+ return saved?.days&&typeof saved.days==='object'&&Array.isArray(saved.books)?saved:null
+}
+let data;
+try{data=readLedger()}catch{}
+data??={days:{},books:[]};
+data.selected=today();
+let page='home',month=today().slice(0,7),lastStudyDay=today();
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify(data))}
+ catch{alert('保存できませんでした。バックアップを作成してください。')}
+}
+const val=k=>bounded(data.days[k]);
 function winterTotal(){let w=data.winter||{};if(!/^\d{4}-\d\d-\d\d$/.test(w.start||'')||!/^\d{4}-\d\d-\d\d$/.test(w.end||'')||w.end<w.start)return null;let keys=Object.keys(data.days).filter(k=>k>=w.start&&k<=w.end&&val(k)>0);return{minutes:keys.reduce((n,k)=>n+val(k),0),days:keys.length}}function studyDate(k){let d=new Date(k+'T12:00:00');return{title:(d.getMonth()+1)+'月'+d.getDate()+'日',weekday:['日','月','火','水','木','金','土'][d.getDay()]+'曜日'}}
 const view=document.querySelector('main'), $=id=>document.getElementById(id);
 const navs=[
@@ -95,19 +167,48 @@ function shift(k,n){
 }
 function chart(days=Array.from({length:7},(_,i)=>shift(data.selected,i-6))){
  const max=Math.max(60,...days.map(val));
- return days.map(k=>`<div title="${k} ${fmt(val(k))}">${page==='stats'?val(k)/60+'h':''}<i style="height:${Math.max(2,val(k)/max*48)}px"></i>${+k.slice(-2)}</div>`).join('')
+ return days.map(k=>`<div title="${k} ${fmt(val(k))}">${page==='stats'?compact(val(k)):''}<i style="height:${Math.max(2,val(k)/max*48)}px"></i>${+k.slice(-2)}</div>`).join('')
+}
+function icon(path){
+ return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`
 }
 function home(){
- const date=studyDate(data.selected);
- return `<div class="hero"><div class="dates"><button data-day="-1" aria-label="前日">‹</button><strong>${date.title} <small>${date.weekday}</small></strong><button data-day="1" aria-label="翌日">›</button></div>
- <div class="dial"><svg viewBox="0 0 300 300" aria-hidden="true">
+ return `<div class="hero"><div class="dates"><button data-day="-1" aria-label="前日">‹</button><strong></strong><button data-day="1" aria-label="翌日">›</button></div>
+ <button class="dial" type="button">
+ <svg class="ticks" viewBox="0 0 300 300" aria-hidden="true">
  <circle cx="150" cy="150" r="137" fill="none" stroke="#e9edf2" stroke-width="15"/>
  ${Array.from({length:64},(_,i)=>`<path transform="rotate(${i*360/64} 150 150)" d="M150 27v${i%4?4:9}" stroke="${i%4?'#c5cfda':'#52647d'}" stroke-width="2"/>`).join('')}</svg>
  <canvas id="arc" width="900" height="900" aria-hidden="true"></canvas>
- <div class="center"><small>${data.selected===today()?'TODAY':'STUDY TIME'}</small><output id="time"></output><small>学習時間</small></div></div></div>
- <div class="controls"><input class="range" aria-label="勉強時間（分）" type="range" id="timeSlider" min="0" max="960" step="30">
+ <span class="rotor">
+  <span class="center" id="studyFace"><small id="studyLabel" aria-hidden="true"></small><span id="time"></span>
+   <small class="hint">${icon('M9 2h6m-3 0v3m6 2 2-2M12 22a8.5 8.5 0 1 0 0-17 8.5 8.5 0 1 0 0 17ZM12 13.5V9')}<span id="timerHint">タイマー</span></small>
+  </span>
+  <span class="center timerFace" id="timerFace"><small id="timerState">タイマー</small><span id="countdown" role="timer"></span>
+   <small class="hint">${icon('M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z')}学習時間</small>
+  </span>
+ </span></button></div>
+ <div class="controls" id="manualControls"><input class="range" aria-label="勉強時間（分）" type="range" id="timeSlider" min="0" max="960" step="any">
  <div class="row scale"><span>0h</span><span>4h</span><span>8h</span><span>12h</span><span>16h</span></div>
  <div class="buttons">${[-30,30,60,120].map(n=>`<button class="${n===60?'primary':''}" data-add="${n}">${n<0?'−':'＋'}${n<60?'30分':n/60+'時間'}</button>`).join('')}</div></div>
+ <div class="controls timerControls" id="timerControls" hidden>
+  <div class="timerRow" id="timerSetup">
+   <button data-adjust="-5" aria-label="5分減らす">−5分</button>
+   <div class="duration" role="group" aria-label="タイマーの時間">
+    ${[['Hours','時間',16],['Minutes','分',59],['Seconds','秒',59]].map(([unit,label,max])=>
+      `<label><input id="timer${unit}" type="number" inputmode="numeric" min="0" max="${max}" step="1" required aria-label="${label}" aria-describedby="timerError">${label}</label>`).join('')}
+   </div>
+   <button data-adjust="5" aria-label="5分増やす">＋5分</button>
+  </div>
+  <div class="timerRow" id="timerSession" hidden>
+   <div id="timerProgress"><small>経過</small><span id="elapsed"></span> <span id="timerLimit"></span></div>
+   <button id="timerReset">${icon('M3 5v6h6M3 11a9 9 0 1 1 2 7')}リセット</button>
+  </div>
+  <div id="timerError" class="timerError" role="alert"></div>
+  <div class="buttons" id="timerActions"><button id="timerToggle" class="primary">スタート</button><button id="timerAdd" disabled>＋ 加算</button></div>
+  <div id="discard" hidden><div class="timerRow">加算せずにリセットしますか？</div>
+   <div class="buttons"><button id="cancelReset">キャンセル</button><button id="confirmReset">リセット</button></div>
+  </div>
+ </div>
  <div class="summary"><div><small>冬休み累計</small><div class="metric" id="total"></div><small id="count"></small></div><div><small>直近7日間</small><div class="chart" id="chart"></div></div></div>`
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -162,7 +263,8 @@ function ring(target,duration){
 // Each digit keeps its own clipping window. Outgoing glyphs are decorative only.
 function figures(el,minutes,dir,delay=0){
  const total=el.id==='total';
- const hours=String(Math.floor(minutes/60)),mins=String(minutes%60).padStart(2,'0');
+ const s=secondsOf(minutes),hours=String(Math.floor(s/3600)),mins=pad(Math.floor(s/60)%60);
+ el.toggleAttribute('data-has-seconds',!!(s%60));
  if(el.dataset.value===String(minutes)&&dir)return;
  el.dataset.value=minutes;
  const old=new Map(Array.from(el.querySelectorAll('b'),node=>[node.dataset.place,node]));
@@ -192,7 +294,8 @@ function figures(el,minutes,dir,delay=0){
  }
  function unit(s){const u=document.createElement('span');u.textContent=s;nodes.push(u)}
  digits(hours,'h');unit('h');
- if(!total||minutes%60){digits(mins,'m');unit('m')}
+ if(!total||s%3600){digits(mins,'m');unit('m')}
+ if(s%60){digits(pad(s%60),'s');unit('s')}
  el.replaceChildren(...nodes)
 }
 function slide(node,dir,ms){
@@ -200,17 +303,215 @@ function slide(node,dir,ms){
  node.getAnimations().forEach(a=>a.cancel());
  node.animate([{transform:'translateX('+(dir*(ms===250?28:16))+'px)'},{transform:'translateX(0)'}],{duration:ms,easing:ease})
 }
+// Deadlines survive a suspended tab. Only an explicit credit changes the ledger.
+const defaultDuration=25*60;
+let timerOpen=!!data.timer?.day, timerTick=0, noticeHandle=0, savingTimer=false;
+let announcedEnd=null;
+const fields=()=>[$('timerHours'),$('timerMinutes'),$('timerSeconds')];
+const selectedDate=()=>timerOpen&&data.timer?.day||data.selected;
+function drawDate(){
+ const date=studyDate(selectedDate());
+ view.querySelector('.dates strong').innerHTML=date.title+' <small>'+date.weekday+'</small>';
+ view.querySelector('.dates').classList.toggle('locked',!!data.timer?.day);
+ $('studyLabel').textContent=data.selected===today()?'TODAY':'STUDY TIME'
+}
+function elapsedMs(timer){
+ const run=timer.startedAt===null?0:Math.max(0,Date.now()-timer.startedAt);
+ return Math.min(timer.duration*1000,timer.elapsed+run)
+}
+function settings(){
+ const [h,m,s]=fields();
+ return h.valueAsNumber*3600+m.valueAsNumber*60+s.valueAsNumber
+}
+function fillTime(seconds){
+ const parts=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60];
+ fields().forEach((el,i)=>{el.value=pad(parts[i]);el.removeAttribute('aria-invalid')})
+}
+function validTime(report=false){
+ const seconds=settings();
+ const valid=fields().every(el=>el.validity.valid)&&seconds>0&&seconds<=57600;
+ if(report||valid){
+   $('timerError').textContent=valid?'':'1秒〜16時間で設定してください。分・秒は0〜59です。';
+   for(const el of fields())el.setAttribute('aria-invalid',String(!valid&&(!el.validity.valid||seconds===0||seconds>57600)))
+ }
+ return valid
+}
+function showTime(s){
+ const el=$('countdown');
+ el.classList.toggle('long',s>=3600);
+ el.textContent=Number.isFinite(s)?clock(s):'--:--';
+ el.setAttribute('aria-label',Number.isFinite(s)?'残り '+fmt(s/60):'時間を設定してください')
+}
+function updateSetup(report=false){
+ const valid=validTime(report);
+ showTime(valid?settings():NaN);
+ $('timerToggle').disabled=!valid;
+ $('timerSetup').querySelector('[data-adjust="-5"]').disabled=valid&&settings()<=300;
+ $('timerSetup').querySelector('[data-adjust="5"]').disabled=valid&&settings()>57600-300;
+ if(valid)draftSeconds=settings()
+}
+let draftSeconds=data.timer?.duration||defaultDuration;
+function tickTimer(transition=0){
+ clearTimeout(timerTick);
+ if(page!=='home')return;
+ const t=data.timer;
+ const active=!!t?.day;
+ const ms=active?elapsedMs(t):0,elapsed=Math.floor(ms/1000);
+ const left=active?t.duration-elapsed:draftSeconds;
+ const finished=active&&left===0,running=active&&!finished&&t.startedAt!==null;
+ const state=!active?'タイマー':finished?'終了':running?'計測中':'一時停止';
+ const hint=!active?'タイマー':finished?'タイマー終了':(running?'残り ':'停止中 ')+clock(left);
+ $('timerHint').textContent=hint;
+ if(finished&&announcedEnd!==t.startedAt&&!document.hidden){
+   announcedEnd=t.startedAt;
+   announce('タイマーが終了しました')
+ }
+
+ if(timerOpen){
+   $('timerState').textContent=state;
+   if(active){
+     showTime(left);
+     $('elapsed').textContent=clock(elapsed);
+     $('timerLimit').textContent='/ '+clock(t.duration);
+     const toggle=$('timerToggle');
+     toggle.textContent=finished?'終了':running?'ストップ':'再開';
+     const moveFocus=finished&&document.activeElement===toggle;
+     toggle.disabled=finished;
+     toggle.classList.toggle('primary',!finished);
+     $('timerAdd').disabled=!elapsed;
+     $('timerAdd').classList.toggle('primary',finished);
+     $('timerAdd').setAttribute('aria-label',studyDate(t.day).title+'に'+fmt(elapsed/60)+'を加算');
+     if(moveFocus)$('timerAdd').focus({preventScroll:true})
+   }
+   ring(active?960*left/t.duration:960,transition);
+ }
+ if(running&&!document.hidden)timerTick=setTimeout(()=>tickTimer(),1000-ms%1000)
+}
+function showTimer(animate=false){
+ const active=!!data.timer?.day;
+ view.classList.toggle('timerMode',timerOpen);
+ $('studyFace').setAttribute('aria-hidden',String(timerOpen));
+ $('timerFace').setAttribute('aria-hidden',String(!timerOpen));
+ $('manualControls').hidden=timerOpen;
+ $('timerControls').hidden=!timerOpen;
+ $('timerSetup').hidden=active;
+ $('timerSession').hidden=!active;
+ $('timerActions').hidden=false;
+ $('discard').hidden=true;
+ $('timerError').textContent='';
+ drawDate();
+ if(!active){
+   fillTime(draftSeconds);
+   $('timerToggle').textContent='スタート';
+   $('timerToggle').classList.add('primary');
+   $('timerAdd').classList.remove('primary');
+   $('timerAdd').removeAttribute('aria-label');
+   $('timerAdd').disabled=true;
+   updateSetup()
+ }
+ tickTimer(animate?420:0);
+ if(!timerOpen&&animate)ring(val(data.selected),420)
+}
+function flipDial(){
+ flushSave();
+ timerOpen=!timerOpen;
+ if(data.timer?.day&&data.timer.day!==data.selected)refresh();
+ showTimer(true);
+ view.querySelector('.dial').focus({preventScroll:true})
+}
+function confirmDiscard(open){
+ $('discard').hidden=!open;
+ $('timerActions').hidden=open;
+ $('timerSession').hidden=open;
+ $(open?'cancelReset':'timerReset').focus({preventScroll:true})
+}
+function announce(message){
+ clearTimeout(noticeHandle);
+ $('notice').textContent=message;
+ noticeHandle=setTimeout(()=>$('notice').textContent='',3000)
+}
+async function timerAction(action){
+ if(savingTimer||!timerOpen)return;
+ const t=data.timer,active=!!t?.day;
+ if(!active&&(action!=='toggle'||!validTime(true)))return;
+ const elapsed=active?elapsedMs(t):0;
+ const duration=active?t.duration:settings();
+ const seconds=action==='add'?Math.floor(elapsed/1000):0;
+ if((action==='add'&&!seconds)||(action==='toggle'&&elapsed>=duration*1000))return;
+ const day=active?t.day:data.selected;
+ const running=active&&t.startedAt!==null;
+ const next=action==='toggle'
+   ?{duration,day,elapsed,startedAt:running?null:Date.now()}
+   :{duration};
+ savingTimer=true;
+ function save(){
+   const latest=readLedger()||{days:{},books:[]};
+   if(JSON.stringify(latest.timer)!==JSON.stringify(t)){
+     syncLedger(latest);
+     announce('別の画面で変更されたタイマーを表示しました');
+     return
+   }
+   if(seconds){
+     const total=secondsOf(bounded(latest.days[day]))+seconds;
+     if(total>960*60){
+       $('timerError').textContent='加算すると1日の上限（16時間）を超えます。学習時間を確認してください。';
+       return
+     }
+     latest.days[day]=total/60
+   }
+   latest.selected=seconds?day:data.selected;
+   latest.timer=next;
+   // A single write commits both the credit and the reset, or neither on failure.
+   localStorage.setItem(KEY,JSON.stringify(latest));
+   data=latest;
+   draftSeconds=duration;
+   if(page!=='home')return;
+   if(seconds){
+     timerOpen=false;
+     refresh(1,420);
+     // Keep a second tap from landing on a manual increment just beneath the button.
+     const controls=$('manualControls');
+     controls.inert=true;
+     setTimeout(()=>controls.inert=false,450);
+     announce(studyDate(day).title+'に'+fmt(seconds/60)+'を加算しました')
+   }
+   if(action==='reset'&&day!==data.selected)refresh();
+   showTimer();
+   if(seconds)view.querySelector('.dial').focus({preventScroll:true});
+   else $('timerToggle').focus({preventScroll:true})
+ }
+ try{
+   if(navigator.locks)await navigator.locks.request(KEY,save);
+   else save()
+ }catch{
+   if($('timerError'))$('timerError').textContent='保存できませんでした。端末の空き容量を確認して再試行してください。'
+ }finally{savingTimer=false}
+}
+function syncLedger(latest){
+ if(!latest)return;
+ const changed=JSON.stringify(data.timer)!==JSON.stringify(latest.timer);
+ data={...latest,selected:data.selected};
+ if(changed)draftSeconds=data.timer?.duration||defaultDuration;
+ if(page==='home'){
+   refresh();
+   if(changed)showTimer()
+ }else render()
+}
+window.addEventListener('storage',event=>{
+ if(event.key===KEY&&event.newValue)syncLedger(readLedger())
+});
 function refresh(dir=0,duration=0){
  const n=val(data.selected),w=winterTotal();
  if(reduced.matches)dir=0;
  figures($('time'),n,dir);
- ring(n,duration);
+ $('time').setAttribute('aria-label','学習時間 '+fmt(n));
+ if(!timerOpen)ring(n,duration);
  const input=$('timeSlider');input.value=n;input.style.setProperty('--v',n/9.6+'%');input.setAttribute('aria-valuetext',fmt(n));
  if(w)figures($('total'),w.minutes,dir,60);
  else $('total').textContent='—';
  $('count').textContent=w?'学習日数 '+w.days+'日':'統計で期間設定';
  const graph=$('chart');
- const now=today(),selected=data.selected;
+ const now=today(),selected=selectedDate();
  const end=selected>=now?selected:selected>=shift(now,-3)?now:shift(selected,3);
  const days=Array.from({length:7},(_,i)=>shift(end,i-6));
  if(!graph.children.length)graph.innerHTML=chart(days);
@@ -231,9 +532,9 @@ let saveHandle=0;
 function flushSave(){if(saveHandle){clearTimeout(saveHandle);saveHandle=0;persist()}}
 function queueSave(){clearTimeout(saveHandle);saveHandle=setTimeout(flushSave,120)}
 window.addEventListener('pagehide',flushSave);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();clearTimeout(timerTick)}});
 function setVal(n,direct=false){
- const before=val(data.selected),next=Math.max(0,Math.min(960,n));
+ const before=val(data.selected),next=bounded(n);
  if(before===next&&!direct)return;
  data.days[data.selected]=next;
  refresh(direct?0:Math.sign(next-before),direct?0:450);
@@ -242,18 +543,17 @@ function setVal(n,direct=false){
 }
 function render(direction=0){
  cancelAnimationFrame(frame);
- const sameHome=view.className==='home'&&page==='home'&&direction;
- if(sameHome){
-   const date=studyDate(data.selected);
-   view.querySelector('.dates strong').innerHTML=date.title+' <small>'+date.weekday+'</small>';
-   view.querySelector('.center small').textContent=data.selected===today()?'TODAY':'STUDY TIME'
- }else{
+ const sameHome=view.classList.contains('home')&&page==='home'&&direction;
+ if(!sameHome)clearTimeout(timerTick);
+ if(sameHome)drawDate();
+ else{
    view.className=page;view.innerHTML=({home,calendar,stats}[page])()
  }
  document.querySelector('nav').style.setProperty('--tab',navs.findIndex(([k])=>k===page));
  for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.page===page);
  if(page==='home'){
    refresh(0,sameHome?450:0);
+   if(!sameHome)showTimer();
    slide(view.querySelector('.dates strong'),direction,220)
  }
  if(page==='calendar'&&direction){
@@ -261,7 +561,37 @@ function render(direction=0){
    slide(view.querySelector('.row strong'),direction,250)
  }
 }
-document.addEventListener('input',e=>{if(e.target.id==='timeSlider')setVal(+e.target.value,true)});
+// Keep manual entry on its 30-minute grid without rounding a timer credit on display.
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.id==='timeSlider')setVal(Math.round(+el.value/30)*30,true);
+ if(el.closest('.duration'))updateSetup()
+});
+document.addEventListener('focusin',e=>{
+ if(e.target.closest('.duration'))e.target.select()
+});
+document.addEventListener('focusout',e=>{
+ const el=e.target;
+ if(el.closest('.duration')&&!data.timer?.day){
+   if(el.value==='')el.value='0';
+   if(el.validity.valid)el.value=pad(+el.value);
+   updateSetup(true)
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.target.id==='timeSlider'&&['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].includes(e.key)){
+   e.preventDefault();
+   setVal(val(data.selected)+(['ArrowLeft','ArrowDown'].includes(e.key)?-30:30),true);
+   flushSave()
+ }
+ if(!timerOpen||page!=='home')return;
+ if(e.key==='Escape'){
+   if(!$('discard').hidden)confirmDiscard(false);
+   else flipDial()
+ }
+ if(e.key==='Enter'&&e.target.closest('.duration'))timerAction('toggle')
+});
+
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.id==="timeSlider")return flushSave();
@@ -274,44 +604,60 @@ function validateDates(){
 }
 function changeDay(step){
  data.selected=shift(data.selected,step);
- persist();render(step)
+ flushSave();render(step)
 }
-let swipe=null;
+let swipe=null,cancelTap=false;
 document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary){swipe=null;return}
+ if(!e.isPrimary){swipe=null;cancelTap=true;return}
  const dial=e.target.closest('.dial');
  if(!dial||e.button!==0)return;
+ cancelTap=false;
  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,dial};
  dial.setPointerCapture(e.pointerId)
 });
 document.addEventListener('pointermove',e=>{
  if(swipe?.id!==e.pointerId)return;
- const dy=Math.abs(e.clientY-swipe.y);
- if(dy>16&&dy>Math.abs(e.clientX-swipe.x))swipe=null
+ const dx=Math.abs(e.clientX-swipe.x),dy=Math.abs(e.clientY-swipe.y);
+ if(dx>10||dy>10)cancelTap=true;
+ if(dy>16&&dy>dx)swipe=null
 });
 for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>{
- if(swipe?.id===e.pointerId)swipe=null
+ if(swipe?.id===e.pointerId){swipe=null;cancelTap=true}
 });
 document.addEventListener('pointerup',e=>{
  if(swipe?.id!==e.pointerId)return;
  const {x,y,dial}=swipe;swipe=null;
  const dx=e.clientX-x,dy=e.clientY-y;
- if(dial.isConnected&&page==='home'&&Math.abs(dx)>=40&&Math.abs(dx)>1.5*Math.abs(dy))changeDay(dx<0?1:-1)
+ if(Math.abs(dx)>10||Math.abs(dy)>10)cancelTap=true;
+ if(dial.isConnected&&page==='home'&&!timerOpen&&Math.abs(dx)>=40&&Math.abs(dx)>1.5*Math.abs(dy))changeDay(dx<0?1:-1)
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const x=b.dataset;
+ if(b.matches('.dial')){
+   if(!cancelTap||!e.detail)flipDial();
+   return
+ }
+ if(x.adjust){
+   const n=validTime()?settings():draftSeconds;
+   fillTime(Math.min(57600,Math.max(1,n+Number(x.adjust)*60)));
+   return updateSetup()
+ }
+ if(b.id==='timerToggle')return timerAction('toggle');
+ if(b.id==='timerAdd')return timerAction('add');
+ if(b.id==='timerReset'||b.id==='cancelReset')return confirmDiscard(b.id==='timerReset');
+ if(b.id==='confirmReset')return timerAction('reset');
  if(x.add)return setVal(val(data.selected)+Number(x.add));
  if(x.page){if(page===x.page)return;page=x.page;month=data.selected.slice(0,7)}
- else if(x.date||'today' in x){data.selected=x.date||today();page='home'}
+ else if(x.date||'today' in x){timerOpen=false;data.selected=x.date||today();page='home'}
  else if(x.day)return changeDay(+x.day);
  else if(x.month){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+Number(x.month));month=iso(d).slice(0,7)}
  else if('import' in x)return $('importfile').click();
- else if('export' in x){let url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='study-ledger.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
+ else if('export' in x){let url=URL.createObjectURL(new Blob([JSON.stringify({...data,timer:undefined},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='study-ledger.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  else return;
- persist();render(Number(x.month||x.day||0));if(!x.month&&!x.day)scrollTo(0,0)
+ flushSave();render(Number(x.month||x.day||0));if(!x.month&&!x.day)scrollTo(0,0)
 });
-function calendar(){const period=winterTotal()?data.winter:null;let [y,m]=month.split('-').map(Number),start=new Date(y,m-1,1).getDay(),count=new Date(y,m,0).getDate(),c='<div class="cal">'+['日','月','火','水','木','金','土'].map(x=>'<div class="muted" style="text-align:center">'+x+'</div>').join('')+'<div></div>'.repeat(start);for(let i=1;i<=count;i++){let d=month+'-'+String(i).padStart(2,'0');const winter=period&&d>=period.start&&d<=period.end;c+='<button class="day '+(winter?'winter ':'')+(d===data.selected?'chosen':'')+'" data-date="'+d+'">'+i+'<div class="muted">'+(winter?(Object.hasOwn(data.days,d)?val(d)/60+'h':'—'):'')+'</div></button>'}return '<h1>カレンダー</h1><section class="panel"><div class="row"><button class="btn" data-month="-1">‹</button><strong>'+y+'年'+m+'月</strong><button class="btn" data-month="1">›</button></div><div style="margin-top:18px">'+c+'</div></div></section>'}function stats(){let entries=Object.entries(data.days).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(v))),total=entries.reduce((a,[k])=>a+val(k),0);let week=0,monthly=0;const selected=new Date(data.selected+'T12:00:00');const first=new Date(selected);first.setDate(selected.getDate()-((selected.getDay()+6)%7));for(let [k] of entries){let d=new Date(k+'T12:00:00');if(d>=first&&d<=selected)week+=val(k);if(k.slice(0,7)===data.selected.slice(0,7))monthly+=val(k)}let days=[];for(let i=6;i>=0;i--){let d=new Date(selected);d.setDate(d.getDate()-i);let k=iso(d);days.push([k,val(k)])}return '<h1>統計</h1><div class="grid">'+[['累計',total],['選択週（月曜から）',week],['選択月',monthly]].map(([a,b])=>'<section class="panel"><div class="muted">'+a+'</div><div class="big">'+fmt(b)+'</div></section>').join('')+'<section class="panel"><div class="muted">記録日数</div><div class="big">'+entries.filter(([k])=>val(k)>0).length+'日</div></section></div><section class="panel"><h2>選択日までの7日間</h2><div class="chart">'+chart()+'</div></section><section class="panel winter-settings"><div class="row"><h2>冬休み期間</h2><span class="muted">期間内の記録を自動集計</span></div><div class="grid"><label class="field">開始日<input type="date" id="winterStart" value="'+safe(data.winter?.start||'')+'"></label><label class="field">終了日<input type="date" id="winterEnd" value="'+safe(data.winter?.end||'')+'"></label></div></section><section class="panel"><h2>データ管理</h2><p class="muted">データはこのブラウザ内に保存されます。端末間同期はありません。</p><div class="buttons"><button class="btn" data-export>JSONバックアップ</button><button class="btn" data-import>復元</button></div></section>'}
+function calendar(){const period=winterTotal()?data.winter:null;let [y,m]=month.split('-').map(Number),start=new Date(y,m-1,1).getDay(),count=new Date(y,m,0).getDate(),c='<div class="cal">'+['日','月','火','水','木','金','土'].map(x=>'<div class="muted" style="text-align:center">'+x+'</div>').join('')+'<div></div>'.repeat(start);for(let i=1;i<=count;i++){let d=month+'-'+String(i).padStart(2,'0');const winter=period&&d>=period.start&&d<=period.end;c+='<button class="day '+(winter?'winter ':'')+(d===data.selected?'chosen':'')+'" data-date="'+d+'">'+i+'<div class="muted">'+(winter?(Object.hasOwn(data.days,d)?compact(val(d)):'—'):'')+'</div></button>'}return '<h1>カレンダー</h1><section class="panel"><div class="row"><button class="btn" data-month="-1">‹</button><strong>'+y+'年'+m+'月</strong><button class="btn" data-month="1">›</button></div><div style="margin-top:18px">'+c+'</div></div></section>'}function stats(){let entries=Object.entries(data.days).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(v))),total=entries.reduce((a,[k])=>a+val(k),0);let week=0,monthly=0;const selected=new Date(data.selected+'T12:00:00');const first=new Date(selected);first.setDate(selected.getDate()-((selected.getDay()+6)%7));for(let [k] of entries){let d=new Date(k+'T12:00:00');if(d>=first&&d<=selected)week+=val(k);if(k.slice(0,7)===data.selected.slice(0,7))monthly+=val(k)}let days=[];for(let i=6;i>=0;i--){let d=new Date(selected);d.setDate(d.getDate()-i);let k=iso(d);days.push([k,val(k)])}return '<h1>統計</h1><div class="grid">'+[['累計',total],['選択週（月曜から）',week],['選択月',monthly]].map(([a,b])=>'<section class="panel"><div class="muted">'+a+'</div><div class="big">'+fmt(b)+'</div></section>').join('')+'<section class="panel"><div class="muted">記録日数</div><div class="big">'+entries.filter(([k])=>val(k)>0).length+'日</div></section></div><section class="panel"><h2>選択日までの7日間</h2><div class="chart">'+chart()+'</div></section><section class="panel winter-settings"><div class="row"><h2>冬休み期間</h2><span class="muted">期間内の記録を自動集計</span></div><div class="grid"><label class="field">開始日<input type="date" id="winterStart" value="'+safe(data.winter?.start||'')+'"></label><label class="field">終了日<input type="date" id="winterEnd" value="'+safe(data.winter?.end||'')+'"></label></div></section><section class="panel"><h2>データ管理</h2><p class="muted">データはこのブラウザ内に保存されます。端末間同期はありません。</p><div class="buttons"><button class="btn" data-export>JSONバックアップ</button><button class="btn" data-import>復元</button></div></section>'}
 // Range tracks are intentionally inert: only the visible thumb can start a drag.
 document.addEventListener('pointerdown',e=>{
  const el=e.target.closest('input[type="range"]');
@@ -325,8 +671,8 @@ document.addEventListener('pointerdown',e=>{
    e.preventDefault();e.stopPropagation();
  }
 },true);
-document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=Math.max(0,Math.min(960,Math.round(Number(n)/30)*30))}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render();
-function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){data.selected=t;persist();render()}else if(page==="home")refresh()}}
+document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=bounded(n)}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,timer:data.timer,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});render();
+function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){flushSave();data.selected=t;render()}else if(page==="home")refresh()}}
 setInterval(syncDay,15000);
 // The canvas bitmap can disappear while the DOM and the selected date survive.
 let resumeFrame=0;
@@ -336,7 +682,10 @@ function restoreOnReturn(){
  if(page!=='home'||resumeFrame)return;
  resumeFrame=requestAnimationFrame(()=>{
    resumeFrame=0;
-   if(!document.hidden&&page==='home'&&$('arc'))ring(val(data.selected),0)
+   if(!document.hidden&&page==='home'&&$('arc')){
+     if(!timerOpen)ring(val(data.selected),0);
+     tickTimer()
+   }
  })
 }
 window.addEventListener('pageshow',restoreOnReturn);
