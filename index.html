@@ -124,7 +124,7 @@ h1{font-size:26px}h2{font-size:16px;margin:0 0 10px}
 .alerting .brand{display:none}
 .alerting #timerAlert{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700}
 #timerAlert span{display:flex;align-items:center;gap:7px}
-#timerAlert span:before{content:"";width:12px;height:12px;border:3px solid #f58b00;border-radius:50%}
+#timerAlert span:before{content:"";width:12px;height:12px;border:3px solid var(--accent);border-radius:50%}
 #stopAlert{color:var(--blue);border-color:var(--blue);padding:0 12px}
 @media(max-width:360px){.alerting #timerAlert{gap:6px;font-size:13px}#stopAlert{padding:0 7px}}
 @keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.08}}
@@ -196,7 +196,7 @@ function home(){
  ${Array.from({length:64},(_,i)=>`<path transform="rotate(${i*360/64} 150 150)" d="M150 27v${i%4?4:9}" stroke="${i%4?'#c5cfda':'#52647d'}" stroke-width="2"/>`).join('')}</svg>
  <canvas id="arc" width="900" height="900" aria-hidden="true"></canvas>
  <svg class="alarmRing" viewBox="0 0 300 300" aria-hidden="true">
-  <defs><linearGradient id="alarmColor" x2="0" y2="1"><stop stop-color="#ffb312"/><stop offset="1" stop-color="#f07800"/></linearGradient></defs>
+  <defs><linearGradient id="alarmColor" x2="0" y2="1"><stop stop-color="#0075ee"/><stop offset="1" stop-color="var(--blue)"/></linearGradient></defs>
   <circle cx="150" cy="150" r="137" fill="none" stroke="url(#alarmColor)" stroke-width="15"/>
  </svg>
  <span class="rotor">
