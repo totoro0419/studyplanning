@@ -186,3 +186,4 @@ jobs:
             } finally {await browser.close()}
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+          STUDY_URL=http://localhost:8765/studyplanning/ node .github/tests/alert.cjs
