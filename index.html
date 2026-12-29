@@ -93,6 +93,7 @@ h1{font-size:26px}h2{font-size:16px;margin:0 0 10px}
 #total[data-has-seconds] span{font-size:11px;margin-right:1px}
 #countdown{font:bold 20cqw/1.15 Arial,sans-serif;letter-spacing:-.04em;margin:2cqw 0;font-variant-numeric:tabular-nums}
 #countdown.long{font-size:15cqw}
+#countdown.extended{font-size:12cqw}
 #timerState{font:700 clamp(11px,4.6cqw,16px) system-ui;letter-spacing:.08em}
 .timerMode .dates.locked button{visibility:hidden}
 .timerControls{scroll-margin-block:12px 80px}
@@ -366,9 +367,9 @@ function updateAlert(timer){
  if(document.hidden)return;
  // The deadline is stable after a reload, including for a previously paused timer.
  const id=String(timer.startedAt+timer.duration*1000-timer.elapsed);
+ if(activeAlert===id||alertMarker==='stopped:'+id)return;
  try{alertMarker=localStorage.getItem(alertKey)??alertMarker}catch{}
  if(alertMarker==='stopped:'+id)return clearAlert();
- if(activeAlert===id)return;
  activeAlert=id;
  document.body.classList.add('alerting');
  $('timerAlert').querySelector('span').textContent='タイマー終了';
@@ -389,13 +390,15 @@ function drawDate(){
 const originalStart=t=>t.firstStartedAt??(t.elapsed===0?t.startedAt:null);
 function elapsedMs(timer,now=Date.now()){
  const run=timer.startedAt===null?0:Math.max(0,now-timer.startedAt);
- return Math.min(timer.duration*1000,timer.elapsed+run)
+ // Only the display counts past the deadline. Credit always uses the preset.
+ return timer.elapsed+run
 }
-function showTime(s){
+function showTime(s,overtime=false){
  const el=$('countdown');
  el.classList.toggle('long',s>=3600);
+ el.classList.toggle('extended',s>=360000);
  el.textContent=Number.isFinite(s)?clock(s):'--:--';
- el.setAttribute('aria-label',Number.isFinite(s)?'残り '+fmt(s/60):'時間を設定してください')
+ el.setAttribute('aria-label',Number.isFinite(s)?(overtime?'超過 ':'残り ')+fmt(s/60):'時間を設定してください')
 }
 let draftSeconds=preset(data.timer?.duration);
 function updateSetup(commit=false){
@@ -422,25 +425,26 @@ function tickTimer(transition=0){
  const t=data.timer;
  const active=!!t?.day;
  const ms=active?elapsedMs(t):0,elapsed=Math.floor(ms/1000);
- const left=active?t.duration-elapsed:draftSeconds;
- const finished=active&&left===0,running=active&&!finished&&t.startedAt!==null;
+ const remaining=active?t.duration-elapsed:draftSeconds;
+ const finished=active&&remaining<=0,running=active&&t.startedAt!==null;
  updateAlert(finished?t:null);
- if(running&&!document.hidden){
-   // Pages without the countdown only need to wake up at the deadline.
+ if(running&&!document.hidden&&(page==='home'||!finished)){
+   // Only the dial displays overtime. Other pages wake once at expiry.
    const delay=page==='home'?1000-ms%1000:t.duration*1000-ms;
    timerTick=setTimeout(()=>tickTimer(),delay)
  }
  if(page!=='home')return;
- const state=!active?'タイマー':finished?'終了':running?'計測中':'一時停止';
- const hint=!active?'タイマー':finished?'タイマー終了':(running?'残り ':'停止中 ')+clock(left);
- $('timerHint').textContent=hint;
+ const seconds=Math.abs(remaining);
+ const state=!active?'タイマー':finished?'超過':running?'計測中':'一時停止';
+ const label=finished?'超過':running?'残り':'停止中';
+ $('timerHint').textContent=active?label+' '+clock(seconds):'タイマー';
 
  if(timerOpen){
    $('timerState').textContent=state;
    if(active){
-     showTime(left);
+     showTime(seconds,finished);
      $('elapsed').textContent=clock(elapsed);
-     $('timerLimit').textContent='/ '+clock(t.duration);
+     $('timerLimit').textContent=finished?'':'/ '+clock(t.duration);
      const toggle=$('timerToggle'),add=$('timerAdd');
      const moveFocus=finished&&document.activeElement===toggle;
      toggle.textContent=running?'ストップ':'再開';
@@ -448,11 +452,14 @@ function tickTimer(transition=0){
      add.hidden=add.disabled=!finished;
      if(finished){
        const minutes=roundQuarter(t.duration)/60;
-       add.textContent=minutes?minutes+'分加算':'加算せず終了';
+       const credit=minutes?minutes+'分加算':'加算せず終了';
+       if(add.textContent!==credit)add.textContent=credit;
        if(moveFocus)add.focus({preventScroll:true})
      }
    }
-   ring(active?960*left/t.duration:960,transition);
+   if(!finished||transition||$('arc').dataset.minutes!=='0'){
+     ring(active?960*Math.max(0,remaining)/t.duration:960,transition)
+   }
  }
 }
 function showTimer(animate=false){

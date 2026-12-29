@@ -32,10 +32,10 @@ const { chromium } = require('playwright');
     assert.ok(await page.isVisible('#manualControls'));
     assert.ok(await page.isHidden('#timerControls'));
   }
-  async function restored(state, remaining) {
+  async function restored(state, time) {
     assert.ok(await page.isVisible('#timerControls'));
     assert.equal(await page.textContent('#timerState'), state);
-    assert.equal(await page.textContent('#countdown'), remaining);
+    assert.equal(await page.textContent('#countdown'), time);
     assert.match(await page.textContent('.dates strong'), /12月20日/);
     const timer = await page.evaluate(() => JSON.parse(localStorage.getItem('study-ledger-v1')).timer);
     assert.equal(timer.firstStartedAt, Date.parse('2026-12-21T03:59:40+09:00'));
@@ -74,9 +74,15 @@ const { chromium } = require('playwright');
     await page.tap('.dial');
     await launch('04:25:00');
     await checkRecordFace();
-    assert.equal(await page.textContent('#timerHint'), 'タイマー終了');
+    assert.equal(await page.textContent('#timerHint'), '超過 00:35');
+    await page.tap('#stopAlert');
+    await launch('04:25:15');
+    await checkRecordFace();
+    assert.ok(await page.isHidden('#stopAlert'));
+    assert.equal(await page.textContent('#timerHint'), '超過 00:50');
     await page.tap('.dial');
-    await restored('終了', '00:00');
+    await restored('超過', '00:50');
+    assert.ok(await page.isHidden('#stopAlert'));
     assert.equal(await page.textContent('#timerAdd'), '15分加算');
     await page.tap('#timerAdd');
     await page.locator('#manualControls').waitFor();
@@ -87,7 +93,7 @@ const { chromium } = require('playwright');
     await page.tap('.dial');
     assert.equal(await page.textContent('#countdown'), '15:00');
     assert.ok(await page.isHidden('#timerAdd'));
-    console.log('PASS: dial selection, installed window reuse, offline browser relaunch, study-day rollover, pause, expiry and manual credit');
+    console.log('PASS: dial selection, installed window reuse, offline browser relaunch, study-day rollover, pause, overtime and manual credit');
   } finally {
     await context?.close();
     await rm(profile, { recursive: true, force: true });

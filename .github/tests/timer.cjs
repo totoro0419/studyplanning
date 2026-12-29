@@ -89,9 +89,21 @@ const { chromium } = require('playwright');
     assert.equal(await remaining.textContent(), '00:01');
     await page.clock.runFor(1000);
     await ledger(1800);
+    assert.equal(await page.textContent('#timerState'), '超過');
+    assert.equal(await remaining.textContent(), '00:00');
     assert.ok(await toggle.isHidden());
     assert.ok(await add.isVisible());
     assert.equal(await add.textContent(), '30分加算');
+
+    // Silencing the alert leaves overtime running, never increasing the credit.
+    await page.clock.runFor(1000);
+    assert.equal(await remaining.textContent(), '00:01');
+    await page.tap('#stopAlert');
+    await page.clock.fastForward(10*60000 - 1000);
+    assert.equal(await remaining.textContent(), '10:00');
+    assert.ok(await page.isHidden('#stopAlert'));
+    assert.equal(await add.textContent(), '30分加算');
+    await ledger(1800);
     await add.evaluate(button => { button.click(); button.click(); });
     await recorded('1h00m', 3600);
     await page.reload();
@@ -118,7 +130,7 @@ const { chromium } = require('playwright');
     await add.tap();
     await recorded('0h55m30s', 3330);
     assert.deepEqual(errors, []);
-    console.log('PASS: 15-minute controls, completion-only timer credits, pause/resume, duplicate prevention, offline recovery');
+    console.log('PASS: 15-minute controls, fixed credit after overtime, pause/resume, duplicate prevention, offline recovery');
   } finally {
     await browser.close();
   }
