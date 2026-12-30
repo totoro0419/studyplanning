@@ -48,16 +48,61 @@ const { chromium } = require('playwright');
     assert.ok(await add.isHidden());
     assert.equal(await input.inputValue(), '30');
     await page.tap('[data-adjust="-15"]');
+    assert.equal(await input.inputValue(), '15');
+    await page.tap('[data-adjust="-15"]');
+    assert.equal(await input.inputValue(), '0');
     assert.ok(await page.isDisabled('[data-adjust="-15"]'));
+    assert.ok(await toggle.isEnabled());
     await page.tap('[data-adjust="15"]');
+    assert.equal(await remaining.textContent(), '15:00');
     for (const [typed, minutes] of [['1','15'],['22','15'],['22.5','30'],['23','30'],['62','60'],['960','960']]) {
       await input.fill(typed);
       await input.blur();
       assert.equal(await input.inputValue(), minutes);
     }
     assert.ok(await page.isDisabled('[data-adjust="15"]'));
+    for (const invalid of ['', '-15']) {
+      await input.fill(invalid);
+      assert.ok(await toggle.isDisabled());
+    }
+
+    // Zero counts upward without a deadline or a way to credit the session.
+    const checkStopwatch = async time => {
+      assert.equal(await remaining.textContent(), time);
+      assert.doesNotMatch(await page.textContent('#timerState'), /残り|超過/);
+      assert.doesNotMatch(await remaining.getAttribute('aria-label'), /残り|超過/);
+      assert.ok(await add.isHidden());
+      assert.ok(await page.isHidden('#timerAlert'));
+      assert.ok(await page.isHidden('.alarmRing'));
+      await ledger(1800);
+    };
     await input.fill('0');
-    assert.ok(await toggle.isDisabled());
+    await toggle.tap();
+    await toggle.filter({hasText:'ストップ'}).waitFor();
+    await checkStopwatch('00:00');
+    await page.clock.runFor(1000);
+    await checkStopwatch('00:01');
+    await toggle.tap();
+    await toggle.filter({hasText:'再開'}).waitFor();
+    await page.clock.fastForward(60000);
+    await page.reload();
+    await checkStopwatch('00:01');
+    await toggle.tap();
+    await toggle.filter({hasText:'ストップ'}).waitFor();
+    await page.clock.fastForward(15*60000);
+    await page.reload();
+    await checkStopwatch('15:01');
+    await page.evaluate(() => timerAction('add'));
+    await page.clock.runFor(1000);
+    await checkStopwatch('15:02');
+    await page.tap('#timerReset');
+    await page.tap('#confirmReset');
+    await input.waitFor();
+    assert.equal(await input.inputValue(), '0');
+    await checkStopwatch('00:00');
+    await page.tap('[data-adjust="15"]');
+    assert.equal(await remaining.textContent(), '15:00');
+
     await input.fill('25');
     await toggle.tap();
     await toggle.filter({hasText:'ストップ'}).waitFor();
@@ -130,7 +175,7 @@ const { chromium } = require('playwright');
     await add.tap();
     await recorded('0h55m30s', 3330);
     assert.deepEqual(errors, []);
-    console.log('PASS: 15-minute controls, fixed credit after overtime, pause/resume, duplicate prevention, offline recovery');
+    console.log('PASS: zero-minute stopwatch, 15-minute controls, fixed credit after overtime, pause/resume, duplicate prevention, offline recovery');
   } finally {
     await browser.close();
   }

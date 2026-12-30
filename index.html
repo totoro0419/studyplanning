@@ -213,7 +213,7 @@ function home(){
  <div class="controls timerControls" id="timerControls" hidden>
   <div class="timerRow" id="timerSetup">
    <button data-adjust="-15" aria-label="15分減らす">−15分</button>
-   <label class="duration"><input id="timerMinutes" type="number" inputmode="numeric" min="15" max="960" step="15" required aria-label="タイマーの設定時間（分）" aria-describedby="timerError">分</label>
+   <label class="duration"><input id="timerMinutes" type="number" inputmode="numeric" min="0" max="960" step="15" required aria-label="タイマーの設定時間（分）" aria-describedby="timerError">分</label>
    <button data-adjust="15" aria-label="15分増やす">＋15分</button>
   </div>
   <div class="timerRow" id="timerSession" hidden>
@@ -222,7 +222,7 @@ function home(){
   </div>
   <div id="timerError" class="timerError" role="alert"></div>
   <div class="buttons" id="timerActions"><button id="timerToggle" class="primary">スタート</button><button id="timerAdd" class="primary" hidden disabled></button></div>
-  <div id="discard" hidden><div class="timerRow">加算せずにリセットしますか？</div>
+  <div id="discard" hidden><div class="timerRow" id="resetPrompt"></div>
    <div class="buttons"><button id="cancelReset">キャンセル</button><button id="confirmReset">リセット</button></div>
   </div>
  </div>
@@ -323,8 +323,9 @@ function slide(node,dir,ms){
 // Deadlines survive a suspended tab. Only an explicit credit changes the ledger.
 const quarter=15*60;
 const roundQuarter=seconds=>Math.round(seconds/quarter)*quarter;
-// Only normalize the next preset. In-flight timers keep their original deadline.
-const preset=seconds=>Math.max(quarter,Math.min(960*60,roundQuarter(seconds||30*60)));
+// Only an explicit zero selects the stopwatch. Positive presets start at 15 minutes.
+const preset=seconds=>seconds===0?0:Math.max(quarter,Math.min(960*60,roundQuarter(seconds||30*60)));
+const hasExpired=(timer,ms)=>timer.duration>0&&ms>=timer.duration*1000;
 // The selected face is independent of the timer's running or paused state.
 const faceKey=KEY+'-face';
 let timerOpen=false, timerTick=0, noticeHandle=0, savingTimer=false;
@@ -381,31 +382,41 @@ function drawDate(){
 }
 // Older timers only have the current segment. Do not guess a pre-pause start.
 const originalStart=t=>t.firstStartedAt??(t.elapsed===0?t.startedAt:null);
+function startTime(t){
+ const start=originalStart(t);
+ if(start==null)return '';
+ const d=new Date(start);
+ return pad(d.getHours())+':'+pad(d.getMinutes())
+}
 function elapsedMs(timer,now=Date.now()){
  const run=timer.startedAt===null?0:Math.max(0,now-timer.startedAt);
  // Only the display counts past the deadline. Credit always uses the preset.
  return timer.elapsed+run
 }
-function showTime(s,overtime=false){
+function showTime(s,label){
  const el=$('countdown');
  el.classList.toggle('long',s>=3600);
  el.classList.toggle('extended',s>=360000);
  el.textContent=Number.isFinite(s)?clock(s):'--:--';
- el.setAttribute('aria-label',Number.isFinite(s)?(overtime?'超過 ':'残り ')+fmt(s/60):'時間を設定してください')
+ el.setAttribute('aria-label',Number.isFinite(s)?label+' '+fmt(s/60):'時間を設定してください')
 }
 let draftSeconds=preset(data.timer?.duration);
 function updateSetup(commit=false){
  const input=$('timerMinutes'),n=input.valueAsNumber;
- const valid=n>0&&n<=960;
+ const valid=n>=0&&n<=960;
+ const wasStopwatch=draftSeconds===0;
  if(valid){
    draftSeconds=preset(n*60);
    if(commit)input.value=draftSeconds/60
  }
- $('timerError').textContent=valid?'':'15分刻みで、最長960分まで設定できます。';
+ $('timerError').textContent=valid?'':'0〜960分の範囲で15分刻みに設定してください。';
  input.setAttribute('aria-invalid',String(!valid));
- showTime(valid?draftSeconds:NaN);
+ const stopwatch=draftSeconds===0;
+ $('timerState').textContent=valid&&stopwatch?'ストップウォッチ':'タイマー';
+ showTime(valid?draftSeconds:NaN,stopwatch?'経過':'残り');
+ if(timerOpen&&wasStopwatch!==stopwatch)ring(stopwatch?0:960,0);
  $('timerToggle').disabled=!valid;
- $('timerSetup').querySelector('[data-adjust="-15"]').disabled=valid&&draftSeconds===quarter;
+ $('timerSetup').querySelector('[data-adjust="-15"]').disabled=valid&&stopwatch;
  $('timerSetup').querySelector('[data-adjust="15"]').disabled=valid&&draftSeconds===960*60;
  return valid
 }
@@ -418,26 +429,28 @@ function tickTimer(transition=0){
  const t=data.timer;
  const active=!!t?.day;
  const ms=active?elapsedMs(t):0,elapsed=Math.floor(ms/1000);
- const remaining=active?t.duration-elapsed:draftSeconds;
- const finished=active&&remaining<=0,running=active&&t.startedAt!==null;
+ const duration=active?t.duration:draftSeconds,stopwatch=duration===0;
+ const remaining=duration-elapsed;
+ const finished=active&&hasExpired(t,ms),running=active&&t.startedAt!==null;
  updateAlert(finished?t:null);
- if(running&&!document.hidden&&(page==='home'||!finished)){
-   // Only the dial displays overtime. Other pages wake once at expiry.
+ if(running&&!document.hidden&&(page==='home'||(!stopwatch&&!finished))){
+   // Away from the dial only a countdown has a deadline to wake up for.
    const delay=page==='home'?1000-ms%1000:t.duration*1000-ms;
    timerTick=setTimeout(()=>tickTimer(),delay)
  }
  if(page!=='home')return;
- const seconds=Math.abs(remaining);
- const state=!active?'タイマー':finished?'超過':running?'計測中':'一時停止';
- const label=finished?'超過':running?'残り':'停止中';
- $('timerHint').textContent=active?label+' '+clock(seconds):'タイマー';
+ const seconds=stopwatch?elapsed:Math.abs(remaining);
+ const label=stopwatch?'経過':finished?'超過':'残り';
+ $('timerHint').textContent=active?(running||finished?label:'停止中')+' '+clock(seconds):'タイマー';
 
  if(timerOpen){
-   $('timerState').textContent=state;
    if(active){
-     showTime(seconds,finished);
-     $('elapsed').textContent=clock(elapsed);
-     $('timerLimit').textContent=finished?'':'/ '+clock(t.duration);
+     $('timerState').textContent=finished?'超過':!running?'一時停止':stopwatch?'ストップウォッチ':'計測中';
+     showTime(seconds,label);
+     if(!stopwatch){
+       $('elapsed').textContent=clock(elapsed);
+       $('timerLimit').textContent=finished?'':'/ '+clock(duration);
+     }
      const toggle=$('timerToggle'),add=$('timerAdd');
      const moveFocus=finished&&document.activeElement===toggle;
      toggle.textContent=running?'ストップ':'再開';
@@ -450,8 +463,11 @@ function tickTimer(transition=0){
        if(moveFocus)add.focus({preventScroll:true})
      }
    }
-   if(!finished||transition||$('arc').dataset.minutes!=='0'){
-     ring(active?960*Math.max(0,remaining)/t.duration:960,transition)
+   if(stopwatch){
+     // One revolution per minute, with no limit on the displayed elapsed time.
+     ring(960*(elapsed%60)/60,transition)
+   }else if(!finished||transition||$('arc').dataset.minutes!=='0'){
+     ring(960*Math.max(0,remaining)/duration,transition)
    }
  }
 }
@@ -468,7 +484,14 @@ function showTimer(animate=false){
  $('discard').hidden=true;
  $('timerError').textContent='';
  drawDate();
- if(!active){
+ if(active){
+   const stopwatch=data.timer.duration===0;
+   $('timerProgress').querySelector('small').textContent=stopwatch?'開始':'経過';
+   if(stopwatch){
+     $('elapsed').textContent=startTime(data.timer)||'—';
+     $('timerLimit').textContent='';
+   }
+ }else{
    $('timerToggle').textContent='スタート';
    $('timerToggle').hidden=false;
    $('timerAdd').hidden=$('timerAdd').disabled=true;
@@ -486,6 +509,7 @@ function flipDial(){
  view.querySelector('.dial').focus({preventScroll:true})
 }
 function confirmDiscard(open){
+ if(open)$('resetPrompt').textContent=data.timer.duration===0?'計測時間をリセットしますか？':'加算せずにリセットしますか？';
  $('discard').hidden=!open;
  $('timerActions').hidden=open;
  $('timerSession').hidden=open;
@@ -503,7 +527,7 @@ async function timerAction(action){
  const now=Date.now();
  const elapsed=active?elapsedMs(t,now):0;
  const duration=active?t.duration:draftSeconds;
- const finished=active&&elapsed>=duration*1000;
+ const finished=active&&hasExpired(t,elapsed);
  if((action==='add'&&!finished)||(action==='toggle'&&finished))return;
  const seconds=action==='add'?roundQuarter(duration):0;
  const day=active?t.day:data.selected;
@@ -731,12 +755,10 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.getElementById('importfile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let v=JSON.parse(await file.text());if(!v||!v.days||typeof v.days!=='object'||!Array.isArray(v.books))throw Error();let days={};for(let [k,n] of Object.entries(v.days)){if(/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Number(n)))days[k]=bounded(n)}let books=v.books.filter(b=>b&&typeof b.name==='string'&&Number(b.total)>0&&Number.isFinite(Number(b.total))).map(b=>{let total=Math.min(1000000,Math.max(1,Math.round(Number(b.total))));return{id:crypto.randomUUID(),name:b.name.slice(0,90),subject:String(b.subject||'').slice(0,40),unit:String(b.unit||'ページ').slice(0,20),total,current:Math.max(0,Math.min(total,Math.round(Number(b.current)||0)))}});if(!confirm('現在のデータをバックアップ内容で置き換えますか？'))return;data={days,books,timer:data.timer,selected:today(),showMaterials:v.showMaterials!==false,winter:v.winter&&typeof v.winter==='object'?v.winter:{}};persist();render()}catch{alert('バックアップを読み込めませんでした')}e.target.value=''});
 render();
-if(timerOpen&&data.timer?.day&&elapsedMs(data.timer)<data.timer.duration*1000){
- const start=originalStart(data.timer);
- if(start!=null){
-   const d=new Date(start);
-   announce(pad(d.getHours())+':'+pad(d.getMinutes())+' 開始のタイマーを復元しました')
- }
+if(timerOpen&&data.timer?.day&&!hasExpired(data.timer,elapsedMs(data.timer))){
+ const start=startTime(data.timer);
+ const name=data.timer.duration===0?'ストップウォッチ':'タイマー';
+ if(start)announce(start+' 開始の'+name+'を復元しました')
 }
 function syncDay(){let t=today();if(t!==lastStudyDay){let wasToday=data.selected===lastStudyDay;lastStudyDay=t;if(wasToday){flushSave();data.selected=t;render()}else if(page==="home")refresh()}}
 setInterval(syncDay,15000);
