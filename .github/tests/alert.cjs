@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
         });
       }, reduced);
       const calls = () => page.evaluate(() => window.pulses);
-      const stop = page.locator('#stopAlert');
+      const status = page.locator('#timerAlert');
       const ring = page.locator('.dial .alarmRing');
       const blinking = () => page.evaluate(() =>
         !!document.querySelector('.dial .alarmRing')?.getAnimations({ subtree: true })
@@ -34,21 +34,30 @@ const { chromium } = require('playwright');
       await page.fill('#timerMinutes', '15');
       await page.tap('#timerToggle');
       await page.locator('#timerState').filter({ hasText: '計測中' }).waitFor();
+      const timerColors = await page.locator('#arc').evaluate(canvas => {
+        const ctx = canvas.getContext('2d');
+        return [39, 861].map(y => [...ctx.getImageData(450, y, 1, 1).data].slice(0, 3));
+      });
       if (mode === 'record') await page.tap('.dial');
       if (mode === 'stats') await page.tap('[data-page=stats]');
       await page.clock.fastForward(15 * 60000 - 1000);
-      assert.ok(await stop.isHidden());
+      assert.ok(await status.isHidden());
       assert.equal(await blinking(), false);
       assert.deepEqual(await calls(), []);
 
       await page.clock.runFor(1000);
-      await stop.waitFor();
+      await status.waitFor();
+      assert.equal(await status.textContent(), 'タイマー終了');
+      assert.equal(await page.locator('#stopAlert, #timerAlert button').count(), 0);
       if (mode === 'stats') {
         assert.ok(await page.isVisible('.stats'));
         await page.tap('[data-page=home]');
       }
       assert.ok(await ring.isVisible());
       assert.equal(await blinking(), !reduced);
+      const colors = await ring.locator('stop').evaluateAll(stops =>
+        stops.map(stop => getComputedStyle(stop).stopColor.match(/\d+/g).map(Number)));
+      assert.deepEqual(colors, timerColors);
       if (mode === 'record') {
         await page.evaluate(() => window.dispatchEvent(new Event('focus')));
         await page.clock.fastForward(5000);
@@ -63,33 +72,36 @@ const { chromium } = require('playwright');
       }
       if (mode === 'stats') {
         await page.reload();
-        await stop.waitFor();
+        await status.waitFor();
         assert.deepEqual(await calls(), []);
-        await page.tap('#timerAdd');
-        await stop.waitFor({state:'hidden'});
-        assert.equal(await page.textContent('#time'), '0h15m');
-        assert.deepEqual(errors, []);
-        await page.close();
-        continue;
       }
-      await stop.tap();
-      await stop.waitFor({ state: 'hidden' });
+      if (mode === 'record') await page.tap('.dial');
+      if (mode === 'reduced') {
+        await page.keyboard.press('Escape');
+        await page.reload();
+        assert.ok(await status.isHidden());
+        assert.ok(await page.isVisible('#timerAdd'));
+      }
+      if (mode === 'timer') {
+        await page.tap('#timerReset');
+        await page.tap('#confirmReset');
+      } else {
+        await page.tap('#timerAdd');
+      }
+      await status.waitFor({ state: 'hidden' });
+      assert.ok(await ring.isHidden());
       if (mode === 'timer') assert.deepEqual(await calls(), [pulses[0], 0]);
       assert.equal(await blinking(), false);
       await page.reload();
       await page.clock.runFor(1000);
-      assert.ok(await stop.isHidden());
+      assert.ok(await status.isHidden());
       assert.equal(await blinking(), false);
       assert.deepEqual(await calls(), []);
-      assert.equal(await page.textContent('#time'), '0h00m');
-      if (mode === 'record') await page.tap('.dial');
-      await page.tap('#timerAdd');
-      await page.locator('#manualControls').waitFor();
-      assert.equal(await page.textContent('#time'), '0h15m');
+      assert.equal(await page.textContent('#time'), mode === 'timer' ? '0h00m' : '0h15m');
       assert.deepEqual(errors, []);
       await page.close();
     }
-    console.log('PASS: one vibration pattern, persistent ring, dismissal, reduced motion and manual credit');
+    console.log('PASS: one vibration pattern, matching gradient, no stop button, reset, reduced motion and manual credit');
   } finally {
     await browser.close();
   }

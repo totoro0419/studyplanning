@@ -95,17 +95,17 @@ const { chromium } = require('playwright');
     assert.ok(await add.isVisible());
     assert.equal(await add.textContent(), '30分加算');
 
-    // Silencing the alert leaves overtime running, never increasing the credit.
+    // No acknowledgement is needed. Overtime never increases the credit.
     await page.clock.runFor(1000);
     assert.equal(await remaining.textContent(), '00:01');
-    await page.tap('#stopAlert');
     await page.clock.fastForward(10*60000 - 1000);
     assert.equal(await remaining.textContent(), '10:00');
-    assert.ok(await page.isHidden('#stopAlert'));
+    assert.ok(await page.isVisible('.alarmRing'));
     assert.equal(await add.textContent(), '30分加算');
     await ledger(1800);
     await add.evaluate(button => { button.click(); button.click(); });
     await recorded('1h00m', 3600);
+    assert.ok(await page.isHidden('.alarmRing'));
     await page.reload();
     await recorded('1h00m', 3600);
     await dial.tap();

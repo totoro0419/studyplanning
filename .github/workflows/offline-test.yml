@@ -32,22 +32,23 @@ jobs:
               await context.setOffline(true);
               await page.reload();
               await page.locator('#time').waitFor();
-              const highlighted=page.locator('button.primary[data-add]');
-              assert.equal(await highlighted.count(),1);
-              assert.equal(await highlighted.getAttribute('data-add'),'60');
+              const shortcuts=page.locator('#manualControls button[data-add]');
+              assert.deepEqual(await shortcuts.allTextContents(),['−30分','＋15分','＋30分','＋1時間']);
+              assert.deepEqual(await page.locator('button.primary[data-add]').allTextContents(),['＋30分']);
               for (const [width,height] of [[320,640],[390,844],[1280,800]]) {
                 await page.setViewportSize({width,height});
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-                assert.ok(await highlighted.evaluate(el=>{
+                assert.ok(await shortcuts.evaluateAll(buttons=>buttons.every((el,i)=>{
                   const r=el.getBoundingClientRect();
-                  return r.height>=44 && r.bottom<=innerHeight && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
-                }));
+                  return r.width>=44 && r.height>=44 && r.bottom<=innerHeight && el.scrollWidth<=el.clientWidth &&
+                    (!i || buttons[i-1].getBoundingClientRect().right<=r.left) &&
+                    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+                })));
               }
-              await highlighted.click();
-              assert.equal(await page.locator('#time').textContent(),'1h00m');
-              await page.locator('[data-add="30"]').click();
-              const recorded=await page.locator('#time').textContent();
-              assert.match(recorded,/^1h30m$/);
+              for (const [delta,expected] of [[15,'0h15m'],[15,'0h30m'],[30,'1h00m'],[-30,'0h30m'],[60,'1h30m']]) {
+                await page.locator('[data-add="'+delta+'"]').click();
+                assert.equal(await page.locator('#time').textContent(),expected);
+              }
               await page.close();
               const reopened=await context.newPage();
               await reopened.addInitScript(()=>{
@@ -75,7 +76,7 @@ jobs:
               assert.equal(await reopened.locator('#arc').getAttribute('data-minutes'),'90');
               await reopened.locator('header img').evaluate(img=>img.decode());
               assert.match(await reopened.locator('header img').getAttribute('src'),/study-ledger-logo\.svg/);
-              assert.equal(await reopened.locator('#time').textContent(),recorded);
+              assert.equal(await reopened.locator('#time').textContent(),'1h30m');
               for(const view of ['calendar','stats','home']){
                 await reopened.locator('nav [data-page="'+view+'"]').click();
                 assert.ok(await reopened.locator('#view').innerText());
