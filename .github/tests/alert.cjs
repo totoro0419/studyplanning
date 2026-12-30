@@ -87,6 +87,9 @@ const { chromium } = require('playwright');
         await page.tap('#confirmReset');
       } else {
         await page.tap('#timerAdd');
+        // Escape can hide the alert before the ledger lock has been acquired.
+        await page.locator('#manualControls').waitFor();
+        assert.equal(await page.textContent('#time'), '0h15m');
       }
       await status.waitFor({ state: 'hidden' });
       assert.ok(await ring.isHidden());
